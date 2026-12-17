@@ -205,7 +205,7 @@ claude-header{display:block}
 .petb{background:var(--bg)}
 .petb b{padding:0 8px;white-space:nowrap}
 .pehint{margin:0;padding:6px max(16px,env(safe-area-inset-left,0px));font-size:13px;color:var(--mute);background:var(--soft);border-bottom:1px solid var(--line)}
-.pew{flex:1;overflow:auto;padding:20px max(3vw,12px) 60px}
+.pew{flex:1;overflow:auto;touch-action:pan-x pan-y;padding:20px max(3vw,12px) 60px}
 .pep{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 14px #0004;touch-action:pan-x pan-y}
 .pez{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:4px;box-shadow:0 6px 20px #0004}
 .pez button{width:46px;height:46px;border:0;border-radius:50%;background:var(--acc);color:var(--accink);font-size:26px;font-weight:700;line-height:1;cursor:pointer}
@@ -381,7 +381,7 @@ body.sub .nav{display:none}
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v3</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v4</span></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
     <div class="pcard"><div><b>Stockage</b><small id="stor">—</small></div></div>
@@ -556,7 +556,7 @@ body.sub .nav{display:none}
     <button data-m="text" class="on">Texte</button><button data-m="date">Date</button><button data-m="sig">Signature</button><button data-m="ini">Initiales</button><button data-m="stamp">Horodatage</button><button data-m="draw">Dessin libre</button><button data-m="img">Image</button><button data-m="link">Lien</button><button data-m="check">✓ Coche</button><button data-m="cross">✗ Croix</button><input type="file" id="peImg" accept="image/*" hidden><input type="color" id="peInk" value="#0b2a8a" title="Couleur de l'encre">
     <span class="sep"></span><button id="peSm">A−</button><button id="peLg">A+</button><button id="peDel">Supprimer l'élément</button>
   </div>
-  <p class="pehint">Zoome avec les boutons + et − en bas à droite. Choisis un outil puis touche la page à l'endroit voulu. Fais glisser un élément pour le déplacer, double-clique sur un texte pour le modifier.</p>
+  <p class="pehint">Zoome en écartant deux doigts, ou avec les boutons + et − en bas à droite. Choisis un outil puis touche la page à l'endroit voulu. Fais glisser un élément pour le déplacer, double-clique sur un texte pour le modifier.</p>
   <div class="pew"><div class="pep" id="pep"></div></div>
   <div class="pez" aria-label="Zoom"><button id="peZm" title="Dézoomer">−</button><span id="peZv">100 %</span><button id="peZp" title="Zoomer">+</button></div>
 </div>
@@ -1197,6 +1197,25 @@ async function peZoom(f){if(peZbusy)return;const z=Math.max(1,Math.min(4,Math.ro
  const w=$('.pew');const cx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth,cy=(w.scrollTop+w.clientHeight/2)/w.scrollHeight;
  peZ=z;$('#peZv').textContent=Math.round(z*100)+' %';
  try{await drawPE();w.scrollLeft=cx*w.scrollWidth-w.clientWidth/2;w.scrollTop=cy*w.scrollHeight-w.clientHeight/2}finally{peZbusy=false}}
+
+/* zoom à deux doigts : au doigt, l'outil ne s'applique qu'au lâcher d'un appui simple (pas pendant un zoom ni un défilement) */
+let peTap=null,pePinch=null,peSynth=false,pePinchT=0;
+peP.addEventListener('pointerdown',e=>{if(peSynth||e.pointerType!=='touch'||peMode==='draw'||e.target.closest('.it'))return;
+ e.stopImmediatePropagation();if(pePinch||Date.now()-pePinchT<400){peTap=null;return}peTap={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.target}},true);
+peP.addEventListener('pointermove',e=>{if(peTap&&e.pointerId===peTap.id&&Math.hypot(e.clientX-peTap.x,e.clientY-peTap.y)>12)peTap=null});
+peP.addEventListener('pointercancel',e=>{if(peTap&&e.pointerId===peTap.id)peTap=null});
+peP.addEventListener('pointerup',e=>{if(!peTap||e.pointerId!==peTap.id)return;const t=peTap;peTap=null;if(pePinch||Date.now()-pePinchT<400)return;
+ peSynth=true;try{t.t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:t.x,clientY:t.y,pointerId:t.id,pointerType:'touch',isPrimary:true}))}finally{peSynth=false}});
+const peW8=$('.pew');
+const peDist=ts=>Math.hypot(ts[0].clientX-ts[1].clientX,ts[0].clientY-ts[1].clientY);
+peW8.addEventListener('touchstart',e=>{if(e.touches.length!==2||peMode==='draw')return;peTap=null;const R=peP.getBoundingClientRect();
+ const mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+ pePinch={d:peDist(e.touches),f:1,ox:mx-R.left,oy:my-R.top};peP.style.transformOrigin=pePinch.ox+'px '+pePinch.oy+'px'},{passive:true});
+peW8.addEventListener('touchmove',e=>{if(!pePinch||e.touches.length<2)return;if(e.cancelable)e.preventDefault();
+ pePinch.f=Math.max(1/peZ,Math.min(4/peZ,peDist(e.touches)/pePinch.d));peP.style.transform='scale('+pePinch.f+')'},{passive:false});
+const pePinchEnd=e=>{if(!pePinch||e.touches.length>=2)return;const f=pePinch.f;peP.style.transform='';peP.style.transformOrigin='';
+ pePinch=null;pePinchT=Date.now();if(Math.abs(f-1)>.04)peZoom(f)};
+peW8.addEventListener('touchend',pePinchEnd);peW8.addEventListener('touchcancel',pePinchEnd);
 $('#peZp').onclick=()=>peZoom(1.5);$('#peZm').onclick=()=>peZoom(1/1.5);
 $('#peZv').onclick=()=>peZoom(1/peZ);
 function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.querySelectorAll('.it').forEach(x=>x.remove());
