@@ -1396,6 +1396,16 @@ $('#sigDel').onclick=()=>{try{localStorage.removeItem('atelier.sig')}catch{}rend
 (async()=>{const s=await use('sample');AIOK=!!s;$('#aiBtn').classList.toggle('hide',!AIOK);renderTools();renderQuick()})();
 renderTools();renderQuick();
 show('accueil');
+/* fichiers reçus via « Partager » ou « Ouvrir avec » */
+(async()=>{try{
+ if(new URLSearchParams(location.search).has('partage')){history.replaceState(null,'',location.pathname);
+  const c=await caches.open('suitevip-partage');const fs=[];
+  for(const k of await c.keys()){if(!/partage-fichier/.test(k.url))continue;const r=await c.match(k);const b=await r.blob();
+   fs.push(new File([b],decodeURIComponent(r.headers.get('x-nom')||'fichier'),{type:b.type}))}
+  for(const k of await c.keys())await c.delete(k);
+  if(fs.length)await importFiles(fs);else toast('Rien à ouvrir dans ce partage')}
+}catch(e){toast('Impossible de recevoir le fichier partagé')}})();
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files?.length)return;const fs=[];for(const h of p.files)fs.push(await h.getFile());importFiles(fs)});
 }
 </script>
 
