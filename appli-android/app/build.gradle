@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'fr.emmanuel.suitevip'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fr.emmanuel.suitevip'
+        minSdk 24
+        targetSdk 34
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+    }
+    signingConfigs {
+        vip {
+            storeFile file('../suitevip.keystore')
+            storePassword 'suitevip-emmanuel'
+            keyAlias 'suitevip'
+            keyPassword 'suitevip-emmanuel'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.vip }
+        debug { signingConfig signingConfigs.vip }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }

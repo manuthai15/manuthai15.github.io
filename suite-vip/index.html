@@ -623,7 +623,11 @@ function load1(k){return loaded[k]||(loaded[k]=new Promise((ok,ko)=>{const s=doc
 async function load(...ks){for(const k of ks)await load1(k)}
 const clean=html=>window.DOMPurify?DOMPurify.sanitize(html,{FORBID_TAGS:['script','style','iframe','form','input','button','textarea','select'],FORBID_ATTR:['onerror','onload','onclick']}):new DOMParser().parseFromString(html,'text/html').body.textContent.replace(/\n/g,'<br>');
 const fname=s=>(s||'document').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'document';
+const NATIF=window.SuiteVIPNatif;
+function blobB64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ko;r.readAsDataURL(b)})}
+async function natif(action,blob,name){busy(action==='partager'?'Préparation…':'Enregistrement…');try{return NATIF[action](name,blob.type||'application/octet-stream',await blobB64(blob))}finally{busy(false)}}
 let dlCap;async function download(name,blob){
+ if(NATIF){const r=await natif('enregistrer',blob,name);toast(r==='ok'?'Enregistré dans Téléchargements › Suite VIP : '+name:'Enregistrement impossible');return}
  dlCap=dlCap===undefined?await use('downloads'):dlCap;
  if(dlCap){try{await dlCap.save({filename:name,data:blob});toast('Téléchargé : '+name);return}catch(e){if(e?.code==='declined'||e?.code==='cancelled'){toast('Téléchargement annulé');return}}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Téléchargé : '+name)}catch{toast('Téléchargement impossible ici')}}
@@ -740,7 +744,7 @@ async function itemSheet(it){const isPdf=it.kind==='pdf';
   if(a==='ren'){const v=await ask('Renommer',[{id:'t',label:'Nouveau nom',value:it.name}],'Renommer');if(!v||!v.t.trim())return;if(it.src==='file'){const r=await FS.get(it.id);r.name=v.t.trim();if(extOf(it.name)&&!extOf(r.name))r.name+='.'+extOf(it.name);await FS.put(r)}else{const d=await store.get(it.id);d.title=v.t.trim();await store.put(d);for(const k in open)if(open[k]?.id===d.id)open[k].title=d.title}renderHome()}
   if(a==='dup'){if(it.src==='file'){const r=await FS.get(it.id);await FS.put({...r,id:uid8(),name:r.name.replace(/(\.[^.]+)?$/,' (copie)$1'),updated:Date.now()})}else{const d=await store.get(it.id);d.id=uid8();d.title+=' (copie)';await store.put(d)}toast('Copie créée');renderHome()}
   if(a==='del'){const r=await ask('Supprimer ce fichier ?',[],'Supprimer',it.name);if(!r)return;if(it.src==='file')await FS.del(it.id);else{await store.del(it.id);for(const k in open)if(open[k]?.id===it.id)open[k]=null}setFav(it.id,false);renderHome();toast('Supprimé')}}}
-async function shareBlob(blob,name){try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}toast('Partage indisponible ici : utilise « Télécharger »')}
+async function shareBlob(blob,name){if(NATIF){const r=await natif('partager',blob,name);if(r!=='ok')toast('Partage impossible');return}try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}toast('Partage indisponible ici : utilise « Télécharger »')}
 /* ouverture depuis l'appareil */
 async function openFile(f){const n=f.name.toLowerCase(),base=f.name.replace(/\.[^.]+$/,'');
  try{
@@ -1405,6 +1409,10 @@ show('accueil');
   for(const k of await c.keys())await c.delete(k);
   if(fs.length)await importFiles(fs);else toast('Rien à ouvrir dans ce partage')}
 }catch(e){toast('Impossible de recevoir le fichier partagé')}})();
+window.suiteVIPRecevoir=async()=>{try{const l=JSON.parse(NATIF.fichiersRecus()||'[]');if(!l.length)return;busy('Ouverture…');const fs=[];
+ for(const x of l){const r=await fetch(x.url);if(!r.ok)throw new Error('lecture');const b=await r.blob();fs.push(new File([b],x.nom,{type:x.type||b.type}))}
+ busy(false);await importFiles(fs)}catch(e){busy(false);toast('Impossible d\u2019ouvrir le fichier reçu')}};
+if(NATIF)suiteVIPRecevoir();
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files?.length)return;const fs=[];for(const h of p.files)fs.push(await h.getFile());importFiles(fs)});
 }
 </script>
