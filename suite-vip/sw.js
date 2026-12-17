@@ -1,5 +1,5 @@
 // Suite VIP : garde l'appli disponible hors connexion + reçoit les fichiers partagés
-const C='suitevip-v4';
+const C='suitevip-v5';
 const SHARE='suitevip-partage';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).catch(()=>{}));self.skipWaiting()});

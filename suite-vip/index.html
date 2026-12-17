@@ -206,7 +206,10 @@ claude-header{display:block}
 .petb b{padding:0 8px;white-space:nowrap}
 .pehint{margin:0;padding:6px max(16px,env(safe-area-inset-left,0px));font-size:13px;color:var(--mute);background:var(--soft);border-bottom:1px solid var(--line)}
 .pew{flex:1;overflow:auto;padding:20px max(3vw,12px) 60px}
-.pep{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 14px #0004;touch-action:pan-y}
+.pep{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 14px #0004;touch-action:pan-x pan-y}
+.pez{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:4px;box-shadow:0 6px 20px #0004}
+.pez button{width:46px;height:46px;border:0;border-radius:50%;background:var(--acc);color:var(--accink);font-size:26px;font-weight:700;line-height:1;cursor:pointer}
+.pez span{min-width:54px;text-align:center;font-size:14px;font-weight:700;color:var(--ink)}
 .pep canvas,.pep img.bgi{display:block;width:100%;height:auto;pointer-events:none}
 .it{position:absolute;color:#0b2a8a;font-family:Helvetica,Arial,sans-serif;line-height:1;white-space:pre;cursor:move;touch-action:none;padding:1px;outline:1px dashed transparent}
 .it.on{outline:2px solid #1a73e8;background:#1a73e81a}
@@ -378,7 +381,7 @@ body.sub .nav{display:none}
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v2</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v3</span></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
     <div class="pcard"><div><b>Stockage</b><small id="stor">—</small></div></div>
@@ -553,8 +556,9 @@ body.sub .nav{display:none}
     <button data-m="text" class="on">Texte</button><button data-m="date">Date</button><button data-m="sig">Signature</button><button data-m="ini">Initiales</button><button data-m="stamp">Horodatage</button><button data-m="draw">Dessin libre</button><button data-m="img">Image</button><button data-m="link">Lien</button><button data-m="check">✓ Coche</button><button data-m="cross">✗ Croix</button><input type="file" id="peImg" accept="image/*" hidden><input type="color" id="peInk" value="#0b2a8a" title="Couleur de l'encre">
     <span class="sep"></span><button id="peSm">A−</button><button id="peLg">A+</button><button id="peDel">Supprimer l'élément</button>
   </div>
-  <p class="pehint">Choisis un outil puis touche la page à l'endroit voulu. Fais glisser un élément pour le déplacer, double-clique sur un texte pour le modifier.</p>
+  <p class="pehint">Zoome avec les boutons + et − en bas à droite. Choisis un outil puis touche la page à l'endroit voulu. Fais glisser un élément pour le déplacer, double-clique sur un texte pour le modifier.</p>
   <div class="pew"><div class="pep" id="pep"></div></div>
+  <div class="pez" aria-label="Zoom"><button id="peZm" title="Dézoomer">−</button><span id="peZv">100 %</span><button id="peZp" title="Zoomer">+</button></div>
 </div>
 <div id="sig" class="ov2 hide"><div class="box">
   <h3>Ta signature</h3><p class="stat">Signe avec le doigt ou la souris dans le cadre.</p>
@@ -1178,14 +1182,23 @@ $('#fForm').onclick=async()=>{if(!need())return;busy('Recherche des champs…');
  toast('Formulaire rempli : clique sur « Enregistrer PDF »',5000)};
 
 /* ---------- éditeur de page : remplir & signer ---------- */
-let peI=0,peMode='text',peSel=null,peW=0,peH=0;
+let peI=0,peMode='text',peSel=null,peW=0,peH=0,peZ=1;
 const peP=$('#pep');
-function openPE(i){if(!PDF.pages.length){toast('Ouvre d\u2019abord un PDF');return}peI=Math.max(0,Math.min(PDF.pages.length-1,i));peSel=null;$('#pe').classList.remove('hide');drawPE()}
+function openPE(i){if(!PDF.pages.length){toast('Ouvre d\u2019abord un PDF');return}peZ=1;$('#peZv').textContent='100 %';peI=Math.max(0,Math.min(PDF.pages.length-1,i));peSel=null;$('#pe').classList.remove('hide');drawPE()}
 async function drawPE(){const p=PDF.pages[peI],s=PDF.srcs[p.s];p.items=p.items||[];$('#peN').textContent=`Page ${peI+1} / ${PDF.pages.length}`;
- const avail=Math.min(980,$('.pew').clientWidth-24);const cv=document.createElement('canvas');const dpr=Math.min(2,devicePixelRatio||1);
- if(s.kind==='pdf'){const pg=await s.js.getPage(p.i+1);const v1=pg.getViewport({scale:1});peW=v1.width;peH=v1.height;const vp=pg.getViewport({scale:avail/v1.width*dpr});cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}
- else{const r=await drawFlat(cv,p,Math.round(avail*dpr*1.42));peW=r.W;peH=r.H}
+ const fit=Math.min(980,$('.pew').clientWidth-24),avail=Math.round(fit*peZ);const cv=document.createElement('canvas');const dpr=Math.min(2,devicePixelRatio||1);
+ if(s.kind==='pdf'){const pg=await s.js.getPage(p.i+1);const v1=pg.getViewport({scale:1});peW=v1.width;peH=v1.height;const vp=pg.getViewport({scale:Math.min(avail*dpr,3200)/v1.width});cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}
+ else{const r=await drawFlat(cv,p,Math.round(Math.min(avail*dpr,3200)*1.42));peW=r.W;peH=r.H}
  peP.style.width=avail+'px';peP.innerHTML='';peP.appendChild(cv);peItems()}
+
+/* zoom de la page à signer */
+let peZbusy=false;
+async function peZoom(f){if(peZbusy)return;const z=Math.max(1,Math.min(4,Math.round(peZ*f*100)/100));if(z===peZ)return;peZbusy=true;
+ const w=$('.pew');const cx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth,cy=(w.scrollTop+w.clientHeight/2)/w.scrollHeight;
+ peZ=z;$('#peZv').textContent=Math.round(z*100)+' %';
+ try{await drawPE();w.scrollLeft=cx*w.scrollWidth-w.clientWidth/2;w.scrollTop=cy*w.scrollHeight-w.clientHeight/2}finally{peZbusy=false}}
+$('#peZp').onclick=()=>peZoom(1.5);$('#peZm').onclick=()=>peZoom(1/1.5);
+$('#peZv').onclick=()=>peZoom(1/peZ);
 function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.querySelectorAll('.it').forEach(x=>x.remove());
  peP.querySelector('svg')?.remove();const dr=p.items.filter(i=>i.k==='draw');if(dr.length){const ns='http://www.w3.org/2000/svg';const sv=document.createElementNS(ns,'svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   for(const it of dr){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',it.pts.map(q=>q.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',it.c||'#0b2a8a');pl.setAttribute('stroke-width',it.w*k);pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('vector-effect','non-scaling-stroke');sv.appendChild(pl)}peP.appendChild(sv)}
