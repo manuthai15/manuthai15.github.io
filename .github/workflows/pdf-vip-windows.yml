@@ -56,7 +56,7 @@ jobs:
           if ($n.Count -ne 1 -or $n[0].MainWindowTitle -notlike "double 2*") { echo "::error::ouverture par double-clic : $($n.Count) $($n[0].MainWindowTitle)"; exit 1 }
           $n | Stop-Process
       - name: Captures d'écran sur une branche temporaire
-        if: always()
+        if: failure()
         run: |
           cd captures; git init -q -b x; git add -A
           git -c user.name=ci -c user.email=ci@x commit -qm captures
