@@ -230,7 +230,29 @@ def parcours(dire):
         p = os.path.join(t, "moi.pfx"); pub = certificats.creer("Emmanuel", "", "abcd", p); f.ouvrir_fichier(ecrit("acte.pdf", T.exemple(1).doc)); c = os.path.join(t, "acte signé.pdf"); assert f._signer_certificat(dict(pfx=p, mdpcert="abcd", visible=True, raison=""), c); photo("19-certificat")
         f.verifier_signatures(); assert "Intacte : " in alertes[0][0], alertes; alertes.clear()
         x = os.path.join(t, "chiffre.pdf"); open(x, "wb").write(certificats.chiffrer(T.exemple(1).octets(), [pub])); f.reg.setValue("reglage/pfx/Certificat (.pfx ou .p12)", p); f.demander_mdp = lambda *a: "abcd"; assert f.ouvrir_fichier(x) and "Bonjour" in m.texte_complet(f.o.d.doc)
-    V2 = ("exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
+    def themes():
+        import themes as H, random, gc
+        random.seed(3); tous = [H.calculer(*x) for x in H.THEMES.values()]
+        for _ in range(300):
+            c = "#%06X" % random.randrange(1 << 24)
+            for s in (True, False): tous.append(dict(H.appliquer("x", (c, s))))
+        for c in tous:      # tout doit rester lisible, même avec une couleur choisie au hasard
+            for a, b, mini in (("texte", "surface", 7), ("texte", "fond", 7), ("texte", "selection", 4.5), ("texte2", "fond", 4.3), ("icone", "surface", 4.5), ("bandeau_texte", "bandeau", 4.5), ("titre", "fond", 4.3), ("accent_icone", "surface", 3)):
+                assert H.contraste(c[a], c[b]) >= mini, (a, b, c[a], c[b], H.contraste(c[a], c[b]))
+            assert H.contraste("#FFFFFF", c["accent"]) >= 4.5 and H.contraste("#FFFFFF", c["bandeau"]) >= 4.5 and H.contraste("#FFFFFF", c["accent_survol"]) >= 4.4, c
+        f.docs.setCurrentWidget(o); f.menus.setCurrentIndex(1); f.resize(1360, 860); n0 = len(o.d.annul); z = v.zoom; b = f.B["BoiteThemes"](f); b.show(); att(); b.grab().save(os.path.join(SORTIE, "21-themes.png"))
+        for i, n in enumerate(H.THEMES): b.cartes[n].click(); att(30); assert b.cartes[n].isChecked() and ap.palette().window().color().name().upper() == H.C["fond"]; i in (1, 2, 8, 9) and photo(f"22-theme{i}")
+        b.grab().save(os.path.join(SORTIE, "21-themes-nuit.png")); f.B["BoiteLot"](f).grab().save(os.path.join(SORTIE, "23-lot-nuit.png")); f.aller_accueil(); photo("24-accueil-nuit"); f.aller_accueil(); b2 = A.BoiteProtection(f); b2.lim.setChecked(True); b2.grab().save(os.path.join(SORTIE, "25-protection-nuit.png"))
+        b.prendre("Ma couleur", ["#E8D21C", False]); photo("22-theme-perso"); b.close(); b = f.B["BoiteThemes"](f); assert b.perso == ["#E8D21C", False] and b.sombre.isEnabled(); b.sombre.setChecked(True); assert H.C["sombre"]
+        assert len(o.d.annul) == n0 and o.d.doc.page_count == 6; f.reg.setValue("theme", "abime{"); f.B["BoiteThemes"](f); b.prendre(H.DEFAUT); b.close()
+    def maj():
+        import actions2, json, hashlib
+        x = b"MZ nouveau"; r = dict(name="PDF VIP pour Windows 9.1", assets=[dict(name="Installer-PDF-VIP.exe", size=1, browser_download_url="u", digest="sha256:" + hashlib.sha256(x).hexdigest())]); vrai = f._telecharger; demandes = []
+        f._telecharger = lambda u, c=None: (demandes.append(u), open(c, "wb").write(x[:4]) if c else 0, (0, json.dumps(r).encode()))[2]
+        f.mise_a_jour(); assert "incomplet" in alertes.pop()[0] and len(demandes) == 2; r["name"] = "PDF VIP pour Windows " + A.VERSION; f.mise_a_jour(); assert "déjà la dernière" in alertes.pop()[0]
+        f._telecharger = lambda u, c=None: (1, b""); f.mise_a_jour(); assert "Impossible" in alertes.pop()[0]; f._telecharger = vrai
+        assert f._telecharger("http://127.0.0.1:9/")[0] == 1
+    V2 = ("themes", "maj", "exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
     for k, fn in list(locals().items()):
         if callable(fn) and k in V2 + ("modifier", "ajouter", "commenter", "pages", "recadrer", "signature", "enregistrer", "formulaire", "proteger", "ia", "recherche", "zoom", "imprimer", "assembler", "abime"):
             essai(k, fn)

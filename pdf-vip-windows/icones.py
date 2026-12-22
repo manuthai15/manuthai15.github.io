@@ -3,8 +3,9 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
-ENCRE = "#33415C"
-ACCENT = "#1F4E9E"
+from themes import C, mix
+
+ACCENT = "accent_icone"      # rôle dans le thème, résolu au moment du dessin
 
 LOGO = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
 <defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C6BD1"/><stop offset="1" stop-color="#122F66"/></linearGradient>
@@ -89,6 +90,7 @@ _D = {
     "champliste": '<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M14.500 11l2 2 2-2"/>',
     "envoyer": '<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
     "coller": '<path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM12 11v6M9.500 14.500L12 17l2.500-2.500"/>',
+    "palette": '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2-.8-1.500 0-3 1.800-3H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.500" cy="12" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="15" cy="7.500" r="1"/>',
     "haut": '<path d="M6 15l6-6 6 6"/>',
     "bas": '<path d="M6 9l6 6 6-6"/>',
 }
@@ -104,16 +106,19 @@ def rendre(svg, taille):
     return im
 
 
-def icone(nom, couleur=ENCRE):
-    if (nom, couleur) not in _cache:
+def icone(nom, couleur="icone"):
+    couleur, eteint = C.get(couleur, couleur), C["eteint"]
+    if couleur == "#FFFFFF":
+        eteint = mix(C["bandeau"], "#FFFFFF", .42)
+    if (nom, couleur, eteint) not in _cache:
         ic = QIcon()
-        for mode, c in ((QIcon.Normal, couleur), (QIcon.Disabled, "#B4BCCA")):
+        for mode, c in ((QIcon.Normal, couleur), (QIcon.Disabled, eteint)):
             svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="1.6" '
                    'stroke-linecap="round" stroke-linejoin="round">%s</svg>') % (c, _D[nom].replace("{c}", c))
             for t in (24, 48, 96):
                 ic.addPixmap(QPixmap.fromImage(rendre(svg, t)), mode)
-        _cache[nom, couleur] = ic
-    return _cache[nom, couleur]
+        _cache[nom, couleur, eteint] = ic
+    return _cache[nom, couleur, eteint]
 
 
 def logo():

@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{7E0B7C52-6A4F-4C0E-9B57-2F0D5A1C8E31}
 AppName=PDF VIP
-AppVersion=2.0
+AppVersion=2.1
 AppPublisher=Emmanuel
 DefaultDirName={autopf}\PDF VIP
 DefaultGroupName=PDF VIP
@@ -50,3 +50,10 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueNa
 
 [Run]
 Filename: "{app}\PDF VIP.exe"; Description: "Lancer PDF VIP"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PDF VIP.exe"; Flags: nowait; Check: Relancer
+
+[Code]
+function Relancer: Boolean;
+begin
+  Result := ExpandConstant('{param:RELANCER|0}') = '1';
+end;

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QGraphicsObject, QGraphicsPathItem
                                QGraphicsView, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit)
 
 import moteur as m
+from themes import C
 
 ECART = 16
 BLEU = QColor("#1F4E9E")
@@ -142,7 +143,7 @@ class Vue(QGraphicsView):
         self.o, self.f = onglet, onglet.f       # onglet, fenêtre
         self.sc = QGraphicsScene(self)
         self.setScene(self.sc)
-        self.setBackgroundBrush(QColor("#DDE2EA"))
+        self.setBackgroundBrush(QColor(C["toile"]))
         self.setFrameShape(QGraphicsView.NoFrame)
         self.setMouseTracking(True)
         self.setTransformationAnchor(QGraphicsView.AnchorViewCenter)
@@ -923,7 +924,7 @@ class Vignettes(QListWidget):
             fin = self.cible >= self.count()
             r = self.visualItemRect(self.item(self.count() - 1 if fin else self.cible))
             p = QPainter(self.viewport())
-            p.setPen(QPen(BLEU, 3))
+            p.setPen(QPen(QColor(C["bord_actif"]), 3))
             if self.grille:
                 x = r.right() + 4 if fin else r.left() - 4
                 p.drawLine(x, r.top(), x, r.bottom())

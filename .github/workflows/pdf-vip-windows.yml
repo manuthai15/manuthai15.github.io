@@ -36,6 +36,9 @@ jobs:
       - name: Installer puis tester le logiciel installé
         timeout-minutes: 18
         run: |
+          # comme chez Emmanuel : la version publiée d'abord, puis la mise à jour par-dessus
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/pdf-vip-windows/Installer-PDF-VIP.exe" -OutFile ancien.exe
+          Start-Process .\ancien.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           Start-Process sortie\Installer-PDF-VIP.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           $exe = "$env:LOCALAPPDATA\Programs\PDF VIP\PDF VIP.exe"
           if (-not (Test-Path $exe)) { echo "::error::exe absent"; exit 1 }
@@ -60,7 +63,7 @@ jobs:
           if ($n.Count -ne 1 -or $n[0].MainWindowTitle -notlike "double 2*") { echo "::error::ouverture par double-clic : $($n.Count) $($n[0].MainWindowTitle)"; exit 1 }
           $n | Stop-Process
       - name: Captures d'écran sur une branche temporaire
-        if: failure()
+        if: always()
         run: |
           cd captures; git init -q -b x; git add -A
           git -c user.name=ci -c user.email=ci@x commit -qm captures
@@ -70,5 +73,7 @@ jobs:
         run: |
           gh release view pdf-vip-windows 2>$null
           if ($LASTEXITCODE) { gh release create pdf-vip-windows --latest=false --title "PDF VIP pour Windows" --notes "Télécharge Installer-PDF-VIP.exe et ouvre-le." }
+          $v = (Select-String -Path app.py -Pattern 'VERSION = "PDF VIP", "([\d.]+)"').Matches[0].Groups[1].Value
+          gh release edit pdf-vip-windows --title "PDF VIP pour Windows $v" --notes "Télécharge Installer-PDF-VIP.exe et ouvre-le. Il met aussi à jour une version déjà installée."
           gh release upload pdf-vip-windows sortie/Installer-PDF-VIP.exe --clobber
           exit $LASTEXITCODE

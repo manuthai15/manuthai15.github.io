@@ -1,4 +1,5 @@
 """Actions de la version 2, ajoutées à la fenêtre principale."""
+import json
 import os
 import re
 import shutil
@@ -36,6 +37,64 @@ class Actions2:
     def noter(self, texte):
         from app import noter_erreur
         noter_erreur(texte)
+
+    # ------------------------------------------------------------ mises à jour (seulement quand on clique)
+    PUBLICATION = "https://api.github.com/repos/manuthai15/manuthai15.github.io/releases/tags/pdf-vip-windows"
+
+    def mise_a_jour(self):
+        import hashlib
+        from app import VERSION
+        with self.attente():
+            code, sortie = self._telecharger(self.PUBLICATION)
+        try:
+            r = json.loads(sortie) if code == 0 else None
+            nouvelle, fichier = derniere_version(r)
+        except Exception:
+            return self.alerte("Impossible de vérifier. Regarde si tu es connecté à internet, puis réessaie.")
+        if tuple(map(int, nouvelle.split("."))) <= tuple(map(int, VERSION.split("."))):
+            return self.alerte(f"Tu as déjà la dernière version ({VERSION}).")
+        if not self.confirmer(f"La version {nouvelle} est disponible", f"Tu as la {VERSION}. Je la télécharge ({fichier['size'] / 1e6:.0f} Mo), puis le logiciel se ferme et s'installe. Tes documents ouverts te seront proposés à l'enregistrement.", "Mettre à jour"):
+            return
+        c = os.path.join(tempfile.mkdtemp(), "Installer-PDF-VIP.exe")
+        with self.attente():
+            code, _ = self._telecharger(fichier["browser_download_url"], c)
+        try:
+            with open(c, "rb") as f:
+                bon = "sha256:" + hashlib.sha256(f.read()).hexdigest() == fichier["digest"]
+        except OSError:
+            bon = False
+        if code or not bon:
+            return self.alerte("Le téléchargement est incomplet. Rien n'a changé, réessaie plus tard.")
+        if self.close():
+            import subprocess
+            subprocess.Popen([c, "/SILENT", "/RELANCER=1"])
+
+    def _telecharger(self, url, vers=None):
+        """Dans un fil à part, pour garder la fenêtre vivante. Renvoie (0 si réussi, contenu)."""
+        import threading
+        import urllib.request
+        from PySide6.QtCore import QEventLoop
+        res = [1, b""]
+
+        def faire():
+            try:
+                q = urllib.request.Request(url, headers={"User-Agent": "PDF-VIP"})
+                with urllib.request.urlopen(q, timeout=30) as r:
+                    if vers:
+                        with open(vers, "wb") as f:
+                            shutil.copyfileobj(r, f)
+                    else:
+                        res[1] = r.read()
+                res[0] = 0
+            except Exception as x:
+                res[1] = str(x).encode()
+        t = threading.Thread(target=faire, daemon=True)
+        t.start()
+        b = QEventLoop()
+        while t.is_alive():
+            b.processEvents(QEventLoop.ExcludeUserInputEvents, 50)
+            t.join(.03)
+        return res[0], res[1]
 
     # ------------------------------------------------------------ sur le document ouvert
     def action_doc(self, a):
@@ -551,3 +610,9 @@ def remplacer(doc, octets):
 def decouper(t):
     b = re.split(r"^\W*===\s*FICHIER\s*:\s*(.+?)\s*===\W*$", t, flags=re.M)
     return [(b[i], b[i + 1].strip().strip("`").strip()) for i in range(1, len(b) - 1, 2)]
+
+
+def derniere_version(r):
+    """(numéro, fichier) d'après la page de publication."""
+    v = re.search(r"(\d+(?:\.\d+)+)", r["name"])[1]
+    return v, next(a for a in r["assets"] if a["name"] == "Installer-PDF-VIP.exe")

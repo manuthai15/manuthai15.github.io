@@ -1,6 +1,7 @@
 """PDF VIP : fenêtre principale."""
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -17,74 +18,75 @@ from PySide6.QtWidgets import *  # noqa
 import moteur as m
 import convertir
 import fenetres
+import themes
 import travail
 from actions2 import Actions2
 from icones import ACCENT, icone, logo
 from vue import Vignettes, Vue, image_page
 
-NOM, VERSION = "PDF VIP", "2.0"
+NOM, VERSION = "PDF VIP", "2.1"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
 STYLE = """
-* { font-family: 'Segoe UI', 'DejaVu Sans', sans-serif; font-size: 13px; color: #1E2A3E; }
-QMainWindow, QDialog { background: #F6F8FB; }
-#haut { background: #17336B; }
+* { font-family: 'Segoe UI', 'DejaVu Sans', sans-serif; font-size: 13px; color: @texte; }
+QMainWindow, QDialog { background: @fond; }
+#haut { background: @bandeau; }
 #haut QToolButton { border: none; border-radius: 5px; padding: 5px; }
-#haut QToolButton:hover { background: #2A4C90; }
+#haut QToolButton:hover { background: @bandeau_survol; }
 #haut QToolButton:disabled { background: transparent; }
 #menus { background: transparent; }
-#menus::tab { color: #C9D6EE; background: transparent; padding: 10px 11px 9px; border: none; border-bottom: 3px solid transparent; font-size: 14px; }
+#menus::tab { color: @bandeau_texte; background: transparent; padding: 10px 11px 9px; border: none; border-bottom: 3px solid transparent; font-size: 14px; }
 #menus::tab:hover { color: white; }
-#menus::tab:selected { color: white; border-bottom: 3px solid #F5B53D; font-weight: 600; }
+#menus::tab:selected { color: white; border-bottom: 3px solid @trait; font-weight: 600; }
 #cherche { padding: 3px 8px; margin: 3px 8px 3px 4px; }
-#ruban, #ruban > QWidget > QWidget { background: white; }
-#ruban { border: none; border-bottom: 1px solid #D5DBE5; }
+#ruban, #ruban > QWidget > QWidget { background: @surface; }
+#ruban { border: none; border-bottom: 1px solid @ligne; }
 #ruban QToolButton { border: 1px solid transparent; border-radius: 7px; padding: 5px 7px 4px; font-size: 12px; min-width: 54px; }
-#ruban QToolButton:hover { background: #EDF2FA; }
-#ruban QToolButton:checked { background: #DCE7F8; border-color: #9DB9E4; }
-#ruban QToolButton:disabled { color: #A9B2C1; }
+#ruban QToolButton:hover { background: @survol; }
+#ruban QToolButton:checked { background: @selection; border-color: @bord_actif; }
+#ruban QToolButton:disabled { color: @eteint; }
 #ruban QToolButton::menu-indicator { image: none; }
-#sep { background: #E2E7EF; }
+#sep { background: @ligne; }
 QTabWidget::pane { border: none; }
-#docs > QTabBar { background: #E9EDF3; }
-#docs > QTabBar::tab { background: transparent; padding: 7px 12px; border-right: 1px solid #D5DBE5; max-width: 260px; color: #56637A; }
-#docs > QTabBar::tab:selected { background: #DDE2EA; color: #1E2A3E; font-weight: 600; }
-#vignettes, #grille { background: #F6F8FB; border: none; border-right: 1px solid #D5DBE5; outline: none; }
-#grille { background: #DDE2EA; padding: 10px; }
-#vignettes::item, #grille::item { border-radius: 8px; border: 2px solid transparent; color: #56637A; }
-#vignettes::item:selected, #grille::item:selected { background: #DCE7F8; border-color: #5E8DD6; color: #1E2A3E; }
-#panneau { background: #F6F8FB; border: none; border-left: 1px solid #D5DBE5; }
-#panneau > QWidget > QWidget { background: #F6F8FB; }
+#docs > QTabBar { background: @onglets; }
+#docs > QTabBar::tab { background: transparent; padding: 7px 12px; border-right: 1px solid @ligne; max-width: 260px; color: @texte2; }
+#docs > QTabBar::tab:selected { background: @toile; color: @texte; font-weight: 600; }
+#vignettes, #grille { background: @fond; border: none; border-right: 1px solid @ligne; outline: none; }
+#grille { background: @toile; padding: 10px; }
+#vignettes::item, #grille::item { border-radius: 8px; border: 2px solid transparent; color: @texte2; }
+#vignettes::item:selected, #grille::item:selected { background: @selection; border-color: @bord_actif; color: @texte; }
+#panneau { background: @fond; border: none; border-left: 1px solid @ligne; }
+#panneau > QWidget > QWidget { background: @fond; }
 #titre { font-size: 15px; font-weight: 600; }
-#aide { color: #56637A; }
-QStatusBar { background: white; border-top: 1px solid #D5DBE5; }
+#aide { color: @texte2; }
+QStatusBar { background: @surface; border-top: 1px solid @ligne; }
 QStatusBar::item { border: none; }
 QStatusBar QToolButton { border: none; border-radius: 5px; padding: 3px; }
-QStatusBar QToolButton:hover { background: #EDF2FA; }
-QPushButton { background: white; border: 1px solid #C3CCDA; border-radius: 6px; padding: 7px 15px; }
-QPushButton:hover { background: #EDF2FA; border-color: #8FACD9; }
-QPushButton:default, #principal { background: #1F4E9E; border-color: #1F4E9E; color: white; }
-QPushButton:default:hover, #principal:hover { background: #2A60BC; }
-QPushButton:disabled { color: #A9B2C1; background: #F1F3F7; border-color: #DDE2EA; }
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit { background: white; border: 1px solid #C3CCDA; border-radius: 6px; padding: 5px 8px; selection-background-color: #1F4E9E; }
-QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus { border-color: #1F4E9E; }
-QListWidget { background: white; border: 1px solid #D5DBE5; border-radius: 6px; outline: none; }
+QStatusBar QToolButton:hover { background: @survol; }
+QPushButton { background: @surface; border: 1px solid @bord; border-radius: 6px; padding: 7px 15px; }
+QPushButton:hover { background: @survol; border-color: @bord_actif; }
+QPushButton:default, #principal { background: @accent; border-color: @accent; color: white; }
+QPushButton:default:hover, #principal:hover { background: @accent_survol; }
+QPushButton:disabled { color: @eteint; background: @inactif; border-color: @toile; }
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit { background: @surface; border: 1px solid @bord; border-radius: 6px; padding: 5px 8px; selection-background-color: @accent; }
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus { border-color: @accent; }
+QListWidget { background: @surface; border: 1px solid @ligne; border-radius: 6px; outline: none; }
 QListWidget::item { padding: 5px; }
-QProgressBar { background: #E2E7EF; border: none; border-radius: 4px; height: 8px; }
-QProgressBar::chunk { background: #1F4E9E; border-radius: 4px; }
-QTableWidget { background: white; border: 1px solid #D5DBE5; gridline-color: #E2E7EF; }
-QHeaderView::section { background: #EDF2FA; border: none; border-bottom: 1px solid #D5DBE5; padding: 6px; font-weight: 600; }
-QListWidget::item:selected { background: #DCE7F8; color: #1E2A3E; }
-QMenu { background: white; border: 1px solid #C3CCDA; padding: 5px; }
+QProgressBar { background: @ligne; border: none; border-radius: 4px; height: 8px; }
+QProgressBar::chunk { background: @accent; border-radius: 4px; }
+QTableWidget { background: @surface; border: 1px solid @ligne; gridline-color: @ligne; }
+QHeaderView::section { background: @survol; border: none; border-bottom: 1px solid @ligne; padding: 6px; font-weight: 600; }
+QListWidget::item:selected { background: @selection; color: @texte; }
+QMenu { background: @surface; border: 1px solid @bord; padding: 5px; }
 QMenu::item { padding: 7px 26px 7px 14px; border-radius: 5px; }
-QMenu::item:selected { background: #DCE7F8; }
-QMenu::item:disabled { color: #7A869A; }
-QToolTip { background: #1E2A3E; color: white; border: none; padding: 5px; }
+QMenu::item:selected { background: @selection; }
+QMenu::item:disabled { color: @texte2; }
+QToolTip { background: @bulle; color: white; border: none; padding: 5px; }
 QScrollBar:vertical { background: transparent; width: 12px; margin: 0; }
 QScrollBar:horizontal { background: transparent; height: 12px; margin: 0; }
-QScrollBar::handle { background: #B3BECE; border-radius: 4px; margin: 2px; min-height: 34px; min-width: 34px; }
-QScrollBar::handle:hover { background: #8A98AE; }
+QScrollBar::handle { background: @glissiere; border-radius: 4px; margin: 2px; min-height: 34px; min-width: 34px; }
+QScrollBar::handle:hover { background: @glissiere_survol; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QComboBox::drop-down { border: none; width: 26px; }
@@ -95,12 +97,21 @@ QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-position: bottom
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url(@haut); width: 11px; height: 11px; }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url(@bas); width: 11px; height: 11px; }
 #docs > QTabBar::close-button { image: url(@croix); width: 12px; height: 12px; border-radius: 4px; padding: 2px; }
-#docs > QTabBar::close-button:hover { background: #C3CCDA; }
+#docs > QTabBar::close-button:hover { background: @bord; }
 #page { padding: 5px 6px; }
 QTabWidget QTabBar::tab { padding: 8px 14px; }
-#carte { background: white; border: 1px solid #DCE2EB; border-radius: 10px; padding: 14px; text-align: left; font-size: 14px; }
-#carte:hover { border-color: #5E8DD6; background: #FAFCFF; }
-#grandtitre { font-size: 27px; font-weight: 700; color: #17336B; }
+#carte { background: @surface; border: 1px solid @ligne; border-radius: 10px; padding: 14px; text-align: left; font-size: 14px; }
+#carte:hover { border-color: @bord_actif; background: @survol; }
+#grandtitre { font-size: 27px; font-weight: 700; color: @titre; }
+#fondaccueil { background: @fond; }
+#zone, #zone > QWidget > QWidget { background: @fond; }
+#gi { font-size: 14px; border: 1px solid @bord; border-radius: 6px; background: @surface; width: 30px; height: 28px; }
+#gi:checked { background: @selection; border-color: @bord_actif; }
+QCheckBox::indicator, QRadioButton::indicator { width: 15px; height: 15px; border: 1px solid @bord; background: @surface; }
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked { background: @accent; border-color: @accent; image: url(@coche); }
+QRadioButton::indicator:checked { background: @accent; border: 4px solid @selection; width: 9px; height: 9px; }
 """
 
 
@@ -337,8 +348,8 @@ class Panneau(QScrollArea):
         h.addWidget(self.taille, 1)
         self.gras, self.ital = QToolButton(text="G", checkable=True), QToolButton(text="I", checkable=True)
         for b, cle, css in ((self.gras, "gras", "font-weight:800"), (self.ital, "italique", "font-style:italic")):
-            b.setStyleSheet("QToolButton{%s;font-size:14px;border:1px solid #C3CCDA;border-radius:6px;background:white;width:30px;height:28px}"
-                            "QToolButton:checked{background:#DCE7F8;border-color:#5E8DD6}" % css)
+            b.setObjectName("gi")
+            b.setStyleSheet(css)
             b.setToolTip("Gras" if cle == "gras" else "Italique")
             b.clicked.connect(lambda on, c=cle: self.changer(**{c: on}))
             h.addWidget(b)
@@ -400,7 +411,7 @@ class Panneau(QScrollArea):
         self.famille.setCurrentIndex(self.famille.findData(s["famille"]))
         actuelle = QColor.fromRgbF(*s["couleur"]).name().upper()
         for b, c in self.pastilles:
-            b.setStyleSheet(f"QToolButton{{background:{c};border-radius:6px;border:{'3px solid #5E8DD6' if c == actuelle else '1px solid #B9C2D0'}}}")
+            b.setStyleSheet(f"QToolButton{{background:{c};border-radius:6px;border:{'3px solid ' + themes.C['bord_actif'] if c == actuelle else '1px solid ' + themes.C['bord']}}}")
         self._bloque = False
 
     def changer(self, **k):
@@ -843,6 +854,7 @@ class Fenetre(QMainWindow, Actions2):
         self.docs = QTabWidget(objectName="docs", tabsClosable=True, movable=True, documentMode=True)
         self.docs.setCornerWidget(self.cherche)
         self.docs.tabBar().setElideMode(Qt.ElideRight)
+        self.docs.tabBar().setDrawBase(False)
         self.docs.tabCloseRequested.connect(lambda i: self.fermer(self.docs.widget(i)))
         self.docs.currentChanged.connect(self._onglet_change)
         self.pile.addWidget(self._accueil())
@@ -879,7 +891,7 @@ class Fenetre(QMainWindow, Actions2):
         for ic, t, fn, doc in (("accueil", "Accueil", self.aller_accueil, 0), ("ouvrir", "Ouvrir (Ctrl+O)", self.ouvrir, 0),
                                ("enregistrer", "Enregistrer (Ctrl+S)", self.enregistrer, 1), ("imprimer", "Imprimer (Ctrl+P)", self.imprimer, 1),
                                ("annuler", "Annuler (Ctrl+Z)", lambda: self.historique(-1), 0), ("retablir", "Rétablir (Ctrl+Y)", lambda: self.historique(1), 0)):
-            b = QToolButton(icon=icone(ic, "#FFFFFF"), toolTip=t)
+            b = dessiner(QToolButton(toolTip=t), ic, "#FFFFFF")
             b.setIconSize(QSize(20, 20))
             b.clicked.connect(lambda _=0, fn=fn: fn())
             h.addWidget(b)
@@ -894,6 +906,10 @@ class Fenetre(QMainWindow, Actions2):
         self.menus.setUsesScrollButtons(True)
         self.menus.setElideMode(Qt.ElideNone)
         h.addWidget(self.menus, 1)
+        b = dessiner(QToolButton(toolTip="Thèmes de couleurs"), "palette", "#FFFFFF")
+        b.setIconSize(QSize(21, 21))
+        b.clicked.connect(self.choisir_theme)
+        h.addWidget(b)
         self.cherche = QLineEdit(objectName="cherche", placeholderText="Chercher dans le PDF", clearButtonEnabled=True)
         self.cherche.setFixedWidth(230)
         self.cherche.returnPressed.connect(self.chercher)
@@ -964,7 +980,7 @@ class Fenetre(QMainWindow, Actions2):
                     h.addSpacing(4)
                     continue
                 ic, t, act, doc = b
-                tb = QToolButton(icon=icone(ic), text=t, toolButtonStyle=Qt.ToolButtonTextUnderIcon)
+                tb = dessiner(QToolButton(text=t, toolButtonStyle=Qt.ToolButtonTextUnderIcon), ic)
                 tb.setToolTip(t.replace("\n", " "))
                 tb.setIconSize(QSize(25, 25))
                 tb.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
@@ -1000,7 +1016,7 @@ class Fenetre(QMainWindow, Actions2):
         s.addWidget(self.message, 1)
 
         def bouton(ic, t, fn):
-            b = QToolButton(icon=icone(ic), toolTip=t)
+            b = dessiner(QToolButton(toolTip=t), ic)
             b.clicked.connect(lambda: fn())
             self.besoin_doc.append(b)
             s.addPermanentWidget(b)
@@ -1026,7 +1042,6 @@ class Fenetre(QMainWindow, Actions2):
     def _accueil(self):
         z = QScrollArea(widgetResizable=True, frameShape=QFrame.NoFrame)
         w = QWidget()
-        w.setStyleSheet("#fondaccueil{background:#F6F8FB}")
         w.setObjectName("fondaccueil")
         z.setWidget(w)
         ext = QHBoxLayout(w)
@@ -1060,7 +1075,7 @@ class Fenetre(QMainWindow, Actions2):
                   ("word", "Convertir", lambda: self.ouvrir_puis(4)), ("modele", "CV, lettres, factures", self.creer_modele),
                   ("ocr", "Lire un scan (OCR)", lambda: self.ouvrir_puis(4) and self.action_doc("ocr")), ("lot", "Traiter par lot", self.lot), ("etincelle", "Résumer avec l'IA", lambda: self.ouvrir_puis(9))]
         for i, (ic, t, fn) in enumerate(cartes):
-            b = QPushButton(icone(ic, ACCENT), "  " + t, objectName="carte")
+            b = dessiner(QPushButton("  " + t, objectName="carte"), ic, ACCENT)
             b.setIconSize(QSize(28, 28))
             b.setMinimumHeight(66)
             b.clicked.connect(lambda _=0, fn=fn: fn())
@@ -1073,15 +1088,38 @@ class Fenetre(QMainWindow, Actions2):
         self.recents.itemActivated.connect(lambda i: self.ouvrir_fichier(i.data(Qt.UserRole)))
         self.recents.itemClicked.connect(lambda i: self.ouvrir_fichier(i.data(Qt.UserRole)))
         v.addWidget(self.recents, 8)
+        h = QHBoxLayout()
+        b = dessiner(QPushButton("  Changer de thème…"), "palette")
+        b.clicked.connect(self.choisir_theme)
+        h.addWidget(b)
         if sys.platform == "win32":
             b = QPushButton("Ouvrir tous mes PDF avec PDF VIP…")
             b.clicked.connect(self.par_defaut)
-            h = QHBoxLayout()
             h.addWidget(b)
-            h.addStretch(1)
-            v.addLayout(h)
+        b = QPushButton("Mises à jour…")
+        b.clicked.connect(self.mise_a_jour)
+        h.addWidget(b)
+        h.addStretch(1)
+        h.addWidget(QLabel(f"Version {VERSION}", objectName="aide"))
+        v.addLayout(h)
         v.addStretch(1)
         return z
+
+    def choisir_theme(self):
+        self.B["BoiteThemes"](self).exec()
+
+    def changer_theme(self, nom, perso=None):
+        """Applique un thème tout de suite, sans fermer les documents, et le retient."""
+        self.reg.setValue("theme", json.dumps([nom, perso]))
+        poser_theme(nom, perso)
+        for w in QApplication.allWidgets():
+            d = w.property("dessin")
+            if d:
+                w.setIcon(icone(*d))
+        for o in self.onglets():
+            o.vue.setBackgroundBrush(QColor(themes.C["toile"]))
+        self.panneau._afficher()
+        self.maj_visibilite()
 
     def par_defaut(self):
         """Windows interdit aux logiciels de se choisir eux-mêmes : on ouvre la bonne page des réglages."""
@@ -1792,6 +1830,36 @@ def filet(fen):
     sys.excepthook = attrape
 
 
+def dessiner(w, nom, couleur="icone"):
+    """Pose une icône qui suivra les changements de thème."""
+    w.setProperty("dessin", [nom, couleur])
+    w.setIcon(icone(nom, couleur))
+    return w
+
+
+def poser_theme(nom, perso=None):
+    c, app = themes.appliquer(nom, perso), QApplication.instance()
+    try:        # barre de titre de Windows assortie
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark if c["sombre"] else Qt.ColorScheme.Light)
+    except Exception:
+        pass
+    pal = QPalette()
+    for role, k in ((QPalette.Window, "fond"), (QPalette.Base, "surface"), (QPalette.AlternateBase, "fond"), (QPalette.Button, "surface"), (QPalette.Text, "texte"), (QPalette.WindowText, "texte"),
+                    (QPalette.ButtonText, "texte"), (QPalette.Highlight, "accent"), (QPalette.PlaceholderText, "texte2"), (QPalette.Link, "accent_icone")):
+        pal.setColor(role, QColor(c[k]))
+    pal.setColor(QPalette.HighlightedText, QColor("#FFFFFF"))
+    for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
+        pal.setColor(QPalette.Disabled, role, QColor(c["eteint"]))
+    app.setPalette(pal)
+    style = STYLE
+    for n, coul in (("haut", "icone"), ("bas", "icone"), ("croix", "icone"), ("coche", "#FFFFFF")):
+        f = os.path.join(donnees_dir("interface"), f"{n}-{c.get(coul, coul)[1:]}.png").replace("\\", "/")
+        if not os.path.exists(f):
+            icone(n, coul).pixmap(48, 48).save(f)
+        style = style.replace("url(@" + n + ")", f'url("{f}")')
+    app.setStyleSheet(re.sub(r"@([a-z0-9_]+)", lambda x: c[x[1]], style))
+
+
 def preparer(args):
     QApplication.setApplicationName(NOM)
     QLocale.setDefault(QLocale(QLocale.French, QLocale.France))
@@ -1801,18 +1869,11 @@ def preparer(args):
         app.installTranslator(tr)
     app.setWindowIcon(logo())
     app.setStyle("Fusion")
-    pal = QPalette()        # toujours clair, même si Windows est en mode sombre
-    for role, c in ((QPalette.Window, "#F6F8FB"), (QPalette.Base, "#FFFFFF"), (QPalette.AlternateBase, "#F6F8FB"), (QPalette.Button, "#FFFFFF"),
-                    (QPalette.Text, "#1E2A3E"), (QPalette.WindowText, "#1E2A3E"), (QPalette.ButtonText, "#1E2A3E"),
-                    (QPalette.Highlight, ACCENT), (QPalette.HighlightedText, "#FFFFFF"), (QPalette.PlaceholderText, "#8C97A9")):
-        pal.setColor(role, QColor(c))
-    app.setPalette(pal)
-    style = STYLE
-    for n in ("haut", "bas", "croix"):
-        c = os.path.join(donnees_dir("interface"), n + ".png").replace("\\", "/")
-        icone(n).pixmap(48, 48).save(c)
-        style = style.replace("url(@" + n + ")", f'url("{c}")')
-    app.setStyleSheet(style)
+    try:
+        nom, perso = json.loads(QSettings(NOM, NOM).value("theme", "") or "[null, null]")
+        poser_theme(nom, perso)
+    except Exception:
+        poser_theme(themes.DEFAUT)
     return app
 
 

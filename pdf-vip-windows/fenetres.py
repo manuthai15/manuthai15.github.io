@@ -8,14 +8,15 @@ import tempfile
 from datetime import date
 
 import pymupdf as mu
-from PySide6.QtCore import QEventLoop, QProcess, QProcessEnvironment, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QImage, QPixmap
+from PySide6.QtCore import QEventLoop, QProcess, QProcessEnvironment, QRectF, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import *  # noqa
 
 import convertir
 import modeles
 import moteur as m
 import outils
+import themes
 import travail
 from icones import ACCENT, icone
 
@@ -276,7 +277,7 @@ def fabrique_boites(Boite):
             d.addWidget(self.titre)
             d.addWidget(self.aide)
             self.zone = QScrollArea(widgetResizable=True, frameShape=QFrame.NoFrame)
-            self.zone.setStyleSheet("QScrollArea,QScrollArea>QWidget>QWidget{background:#F6F8FB}")
+            self.zone.setObjectName("zone")
             self.zone.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
             d.addWidget(self.zone, 1)
             self.b_dossier = QPushButton()
@@ -321,7 +322,7 @@ def fabrique_boites(Boite):
             for i in range(self.fichiers.count()):
                 x = self.fichiers.item(i)
                 ok = self.permis(x.data(Qt.UserRole))
-                x.setForeground(QColor("#1E2A3E" if ok else "#A9B2C1"))
+                x.setForeground(QColor(themes.C["texte" if ok else "eteint"]))
             n = len(self.choisis())
             self.nb.setText(f"{n} fichier(s) à traiter" + (f", {self.fichiers.count() - n} ignoré(s) pour cette action" if n < self.fichiers.count() else "") if self.fichiers.count() else "Ajoute des fichiers, ou glisse-les ici.")
 
@@ -412,7 +413,7 @@ def fabrique_boites(Boite):
                 l = QListWidget()
                 l.setWordWrap(True)
                 for a, b, grave in pb:
-                    i = QListWidgetItem(icone("croix" if grave else "note", "#C23B3B" if grave else "#C98A12"), f"{a}\n{b}")
+                    i = QListWidgetItem(icone("croix" if grave else "note", "#E0605F" if grave else "#D99A22"), f"{a}\n{b}")
                     l.addItem(i)
                 v.addWidget(l)
             h = QHBoxLayout()
@@ -448,7 +449,7 @@ def fabrique_boites(Boite):
             self.aide = QLabel(objectName="aide", wordWrap=True)
             v.addWidget(self.aide)
             self.zone = QScrollArea(widgetResizable=True, frameShape=QFrame.NoFrame)
-            self.zone.setStyleSheet("QScrollArea,QScrollArea>QWidget>QWidget{background:#F6F8FB}")
+            self.zone.setObjectName("zone")
             v.addWidget(self.zone, 1)
             l = QHBoxLayout()
             l.addWidget(QLabel("Couleur"))
@@ -463,7 +464,7 @@ def fabrique_boites(Boite):
             h.addLayout(v, 1)
             self.apercu = QLabel(alignment=Qt.AlignCenter)
             self.apercu.setMinimumWidth(400)
-            self.apercu.setStyleSheet("background:#DDE2EA;border-radius:8px")
+            self.apercu.setStyleSheet(f"background:{themes.C['toile']};border-radius:8px")
             h.addWidget(self.apercu, 1)
             self.valeurs, self.w = {}, {}
             self.minuteur = QTimer(self, singleShot=True, interval=350, timeout=self.montrer)
@@ -612,7 +613,7 @@ def fabrique_boites(Boite):
                         c.setData(Qt.UserRole, x["fichier"])
                         c.setFlags(c.flags() & ~Qt.ItemIsEditable)
                     elif not val:
-                        c.setBackground(QColor("#FFF1D6"))
+                        c.setBackground(QColor(themes.C["alerte"]))
                     if i > 2:
                         c.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                     self.t.setItem(n, i, c)
@@ -711,5 +712,110 @@ def fabrique_boites(Boite):
                 return self.f.alerte("Cette adresse e-mail n'a pas l'air correcte.")
             self.accept()
 
-    return dict(BoiteAction=BoiteAction, BoiteLot=BoiteLot, BoiteBilan=BoiteBilan, BoiteModele=BoiteModele, BoiteComparer=BoiteComparer,
+    class Carte(QAbstractButton):
+        """Aperçu miniature du logiciel dans un thème."""
+        def __init__(self, nom, couleurs):
+            super().__init__(toolTip=nom, checkable=True)
+            self.nom, self.c = nom, couleurs
+            self.setText(nom)
+            self.setFixedSize(158, 128)
+            self.setCursor(Qt.PointingHandCursor)
+
+        def paintEvent(self, e):
+            c, p = self.c, QPainter(self)
+            p.setRenderHint(QPainter.Antialiasing)
+            r = QRectF(5, 5, 148, 92)
+            p.setPen(Qt.NoPen)
+
+            def boite(x, y, w, h, coul, rayon=0):
+                p.setBrush(QColor(coul))
+                p.drawRoundedRect(QRectF(r.x() + x, r.y() + y, w, h), rayon, rayon)
+            boite(0, 0, 148, 92, c["toile"], 6)
+            boite(0, 0, 148, 20, c["bandeau"], 6)
+            boite(0, 10, 148, 10, c["bandeau"])
+            boite(0, 18, 148, 15, c["surface"])
+            boite(0, 33, 30, 59, c["fond"])
+            for i in range(3):
+                boite(9 + i * 21, 7, 15, 3, c["bandeau_texte"])
+                boite(9 + i * 21, 23, 13, 5, c["accent_icone" if i == 0 else "icone"], 1)
+            boite(9, 14, 15, 2, c["trait"])
+            boite(5, 38, 20, 24, c["selection"], 2)
+            boite(8, 41, 14, 18, "#FFFFFF")
+            boite(8, 67, 14, 18, "#FFFFFF")
+            boite(46, 40, 52, 52, "#FFFFFF")
+            boite(52, 47, 30, 4, "#3A4252")
+            for i in range(4):
+                boite(52, 56 + i * 7, 40, 2, "#B6BDC9")
+            boite(112, 33, 36, 59, c["fond"])
+            boite(117, 42, 26, 9, c["accent"], 2)
+            boite(117, 56, 26, 7, c["surface"], 2)
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(QColor(themes.C["bord_actif"] if self.isChecked() else themes.C["bord"]), 3 if self.isChecked() else 1))
+            p.drawRoundedRect(r, 6, 6)
+            f = QFont(self.font())
+            f.setBold(self.isChecked())
+            p.setFont(f)
+            p.setPen(QColor(themes.C["texte"]))
+            p.drawText(QRectF(0, 100, 158, 24), Qt.AlignCenter, self.nom)
+
+    class BoiteThemes(QDialog):
+        PERSO = "Ma couleur"
+
+        def __init__(self, f):
+            super().__init__(f)
+            self.f = f
+            self.setWindowTitle("Thèmes")
+            v = QVBoxLayout(self)
+            v.setContentsMargins(20, 18, 20, 16)
+            v.setSpacing(12)
+            v.addWidget(QLabel("Clique sur un thème pour l'essayer tout de suite. Les pages de tes PDF gardent toujours leurs vraies couleurs.", objectName="aide", wordWrap=True))
+            g = QGridLayout()
+            g.setSpacing(8)
+            self.cartes = {}
+            for i, (n, x) in enumerate(themes.THEMES.items()):
+                b = Carte(n, themes.calculer(*x))
+                b.clicked.connect(lambda _=0, n=n: self.prendre(n))
+                g.addWidget(b, i // 4, i % 4)
+                self.cartes[n] = b
+            v.addLayout(g)
+            h = QHBoxLayout()
+            b = QPushButton("Choisir ma propre couleur…")
+            b.setAutoDefault(False)
+            b.clicked.connect(self.couleur)
+            h.addWidget(b)
+            self.sombre = QCheckBox("Version sombre")
+            h.addWidget(self.sombre)
+            h.addStretch(1)
+            b = QPushButton("Fermer")
+            b.setDefault(True)
+            b.clicked.connect(self.accept)
+            h.addWidget(b)
+            v.addLayout(h)
+            try:
+                self.nom, self.perso = json.loads(f.reg.value("theme", "") or "[null, null]")
+            except Exception:
+                self.nom, self.perso = None, None
+            self.nom = self.nom or themes.DEFAUT
+            self.sombre.setChecked(bool(self.perso and self.perso[1]))
+            self.sombre.setEnabled(bool(self.perso))
+            self.sombre.toggled.connect(lambda on: self.perso and self.prendre(self.PERSO, [self.perso[0], on]))
+            self.marquer()
+
+        def marquer(self):
+            for n, b in self.cartes.items():
+                b.setChecked(n == self.nom)
+                b.update()
+
+        def prendre(self, nom, perso=None):
+            self.nom, self.perso = nom, perso
+            self.sombre.setEnabled(bool(perso))
+            self.f.changer_theme(nom, perso)
+            self.marquer()
+
+        def couleur(self):
+            c = QColorDialog.getColor(QColor(self.perso[0] if self.perso else themes.C["accent"]), self, "Ma couleur")
+            if c.isValid():
+                self.prendre(self.PERSO, [c.name().upper(), self.sombre.isChecked()])
+
+    return dict(BoiteThemes=BoiteThemes, BoiteAction=BoiteAction, BoiteLot=BoiteLot, BoiteBilan=BoiteBilan, BoiteModele=BoiteModele, BoiteComparer=BoiteComparer,
                 BoiteRecus=BoiteRecus, BoiteCertificat=BoiteCertificat, BoiteEsign=BoiteEsign)
