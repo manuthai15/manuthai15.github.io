@@ -125,7 +125,7 @@ def t_protection():
         # un PDF à mot de passe reste protégé quand on le modifie
         d.protection = dict(user="abc", owner="abc", perm=-4); d.enregistrer(c)
         y = m.Document.ouvrir(c, "abc"); y.modifier(m.tourner, [0], 90); y.enregistrer(c)
-        z = mu.open(c); assert z.needs_pass and z.authenticate("abc") and "Bonjour" in z[0].get_text() and "Bonjour" in y.doc[0].get_text()
+        z = mu.open(c); assert z.needs_pass and z.authenticate("abc") and "Bonjour" in z[0].get_text() and "Bonjour" in y.doc[0].get_text(); z.close()
         for pw in ("abc", "maitre"):      # le contenu doit être lisible quel que soit le mot de passe utilisé
             d.protection = dict(user="abc", owner="maitre", perm=perm); d.enregistrer(c); assert "Bonjour" in m.Document.ouvrir(c, pw).doc[0].get_text()
 

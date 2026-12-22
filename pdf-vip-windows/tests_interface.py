@@ -167,7 +167,7 @@ def parcours(dire):
             dest = os.path.join(t, "exp." + fmt) if fmt != "png" else tempfile.mkdtemp()
             assert f._exporter(fmt, dict(format=next(k for k, x in A.convertir.FORMATS.items() if x == fmt), dpi="100", ocr=True, langue="Français"), dest, "Été"), fmt
             assert os.path.getsize(dest) > 50 if fmt != "png" else len(os.listdir(dest)) == 6 and "Été - page 1.png" in os.listdir(dest), (fmt, dest)
-        assert f.ouvrir_fichier(os.path.join(t, "exp.docx")); assert "corrige" in m.texte_complet(f.o.d.doc).replace("\xa0", " "); f.o.d.modifie = False; f.fermer(f.o)
+        assert f.ouvrir_fichier(os.path.join(t, "exp.docx")); assert "corrige" in m.texte_complet(f.o.d.doc).replace("\xa0", " "); f.o.d.modifie = False; f.fermer(f.o); alertes[:] = [a for a in alertes if "simplifiée" not in a[0]]
     def ocr():
         c = ecrit("scan.pdf", T2.scan()); f.ouvrir_fichier(c); assert f.o.d.doc.page_count == 1; f.ocr(dict(langue="Français et anglais", tout=False)); assert "Emmanuel" in m.texte_complet(f.o.d.doc) and f.o.d.modifie
         f.historique(-1); assert not m.texte_complet(f.o.d.doc); f.o.d.modifie = False; f.fermer(f.o)

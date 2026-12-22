@@ -387,6 +387,88 @@ def _libreoffice():
             return c
 
 
+def _xlsx_en_pdf(chemin):
+    """Sans Office : chaque feuille devient un tableau, en paysage si elle est large."""
+    import datetime
+    import openpyxl
+    wb = openpyxl.load_workbook(chemin, data_only=True)
+    res = mu.open()
+
+    def texte(c):
+        v = c.value
+        if v is None:
+            return ""
+        if isinstance(v, datetime.datetime):
+            return v.strftime("%d/%m/%Y" if not (v.hour or v.minute) else "%d/%m/%Y %H:%M")
+        if isinstance(v, datetime.date):
+            return v.strftime("%d/%m/%Y")
+        if isinstance(v, bool):
+            return "VRAI" if v else "FAUX"
+        if isinstance(v, (int, float)):
+            f = c.number_format or ""
+            if "%" in f:
+                return f"{v * 100:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " %"
+            t = f"{v:,.2f}" if "0.00" in f else f"{v:,}" if "#,##" in f else f"{v:.10g}"
+            return t.replace(",", "\u00a0").replace(".", ",") + (" €" if "€" in f else "")
+        return str(v)
+    for f in wb.worksheets:
+        L = [[(texte(c), bool(c.font and c.font.b), isinstance(c.value, (int, float))) for c in r] for r in f.iter_rows()]
+        while L and not any(x[0] for x in L[-1]):
+            L.pop()
+        n = max((i + 1 for r in L for i, x in enumerate(r) if x[0]), default=0)
+        if not n:
+            continue
+        L = [r[:n] for r in L]
+        police, gras = mu.Font("helv"), mu.Font("hebo")
+        larg = [min(230, max(24, max(max((police.text_length(p, 9) for p in r[j][0].split("\n")), default=0) for r in L) + 9)) for j in range(n)]
+        pap = mu.paper_rect("a4-l" if sum(larg) > 520 else "a4")
+        k = max(.35, min(1, (pap.width - 60) / sum(larg)))
+        larg, t = [x * k for x in larg], 9 * k
+        page, y = None, 1e9
+        for r in L:
+            lignes = []
+            for j, (x, b, _) in enumerate(r):      # coupe les textes trop longs pour leur colonne
+                q = []
+                for p in x.split("\n"):
+                    cur = ""
+                    for mot in p.split(" "):
+                        while police.text_length(mot, t) > larg[j] - 5 and len(mot) > 1:
+                            z = next((i for i in range(len(mot), 1, -1) if police.text_length(mot[:i], t) <= larg[j] - 5), 1)
+                            if cur:
+                                q.append(cur)
+                                cur = ""
+                            q.append(mot[:z])
+                            mot = mot[z:]
+                        if cur and police.text_length(cur + " " + mot, t) > larg[j] - 5:
+                            q.append(cur)
+                            cur = mot
+                        else:
+                            cur = (cur + " " + mot).strip()
+                    q.append(cur)
+                lignes.append(q)
+            h = min(max(map(len, lignes)) * t * 1.25 + 5 * k, pap.height - 90)
+            if y + h > pap.height - 30:
+                page = res.new_page(width=pap.width, height=pap.height)
+                outils.poser(page, (30, 32), f.title, 11, (.09, .2, .42))
+                y = 42
+            x0 = 30
+            for j, q in enumerate(lignes):
+                page.draw_rect((x0, y, x0 + larg[j], y + h), color=(.76, .8, .86), width=.4)
+                for i, p in enumerate(q):
+                    if p and (i + 1) * t * 1.25 <= h:
+                        dx = larg[j] - 3 - police.text_length(p, t) if r[j][2] else 3
+                        pol = outils._police(p)
+                        if r[j][1] and pol[1] is None:
+                            page.insert_text((x0 + dx, y + t * (1.1 + i * 1.25)), p, fontname="hebo", fontsize=t)
+                        else:
+                            outils.poser(page, (x0 + dx, y + t * (1.1 + i * 1.25)), p, t, police=pol)
+                x0 += larg[j]
+            y += h
+    if not res.page_count:
+        raise m.Refus("Ce classeur est vide.")
+    return res
+
+
 def vers_pdf(chemin):
     """Renvoie (document PyMuPDF, avertissement ou None)."""
     ext = os.path.splitext(chemin)[1].lower()
@@ -432,6 +514,8 @@ def vers_pdf(chemin):
             shutil.rmtree(d, ignore_errors=True)
         if ext not in (".docx", ".xlsx", ".pptx"):
             raise m.Refus(f"Pour convertir un fichier {ext}, il faut Microsoft Office ou LibreOffice (gratuit) sur cet ordinateur.")
+        if ext == ".xlsx":
+            return _xlsx_en_pdf(chemin), "Mise en page simplifiée : installe Microsoft Office ou LibreOffice (gratuit) pour un résultat fidèle."
         with mu.open(chemin) as x:
             return mu.open(stream=x.convert_to_pdf(), filetype="pdf"), "Mise en page simplifiée : installe Microsoft Office ou LibreOffice (gratuit) pour un résultat fidèle."
     with mu.open(chemin) as x:

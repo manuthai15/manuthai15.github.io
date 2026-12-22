@@ -50,6 +50,11 @@ def t_vers_pdf():
     t = tempfile.mkdtemp(); d = riche()
     for f in ("docx", "xlsx", "pptx", "epub", "html", "txt"):
         x = c.convertir(d, f, t, "a")[0]; r, av = c.vers_pdf(x); assert r.page_count and "Bonjour" in "".join(p.get_text() for p in r).replace("\xa0", " "), (f, av)
+    lo, c._libreoffice = c._libreoffice, lambda: None; vrai, c.powershell = c.powershell, lambda *a, **k: None       # ordinateur sans Office
+    for f in ("docx", "xlsx", "pptx"):
+        r, av = c.vers_pdf(os.path.join(t, "a." + f)); s = "".join(p.get_text() for p in r).replace("\xa0", " "); assert "Bonjour Emmanuel" in re.sub(r"\s+", " ", s) and av and ("Article 2" in s), (f, s[:300])
+        r[0].get_pixmap(dpi=70).save(os.path.join(os.environ.get("PDFVIP_SORTIE", t), f"20-secours-{f}.png"))
+    c._libreoffice, c.powershell = lo, vrai
     n = os.path.join(t, "n.txt"); open(n, "wb").write("Été cp1252".encode("cp1252")); assert "Été" in c.vers_pdf(n)[0][0].get_text()
     i = os.path.join(t, "i.png"); open(i, "wb").write(T.image(200, 180)); assert c.vers_pdf(i)[0].page_count == 1
     x = u.texte_en_pdf("# Titre\n\nUn **gras** & <b>\n- un\n- deux\n\n1. a\n2. b\n\n| A | B |\n|---|---|\n| 1 | 2 |\n" + "Ligne longue. " * 2000); s = "".join(p.get_text() for p in x)
