@@ -145,9 +145,9 @@ class Vue(QGraphicsView):
         self.setBackgroundBrush(QColor("#DDE2EA"))
         self.setFrameShape(QGraphicsView.NoFrame)
         self.setMouseTracking(True)
-        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setTransformationAnchor(QGraphicsView.AnchorViewCenter)
         self.setViewportUpdateMode(QGraphicsView.SmartViewportUpdate)
-        self.zoom, self.ajuste = 1.0, "largeur"
+        self.zoom, self.ajuste, self._ajustement = 1.0, "largeur", False
         self.items_p, self.cache = [], OrderedDict()
         self.minuteur = QTimer(self, singleShot=True, interval=140, timeout=self._net)
         self.flou = False
@@ -229,15 +229,28 @@ class Vue(QGraphicsView):
 
     def ajuster(self, mode=None):
         mode = mode or self.ajuste
-        if not self.items_p or not mode:
+        if not self.items_p or not mode or self._ajustement:
             return
-        w = max(100, self.viewport().width() - 4)
-        if mode == "largeur":
-            self.mettre_zoom(min(w / (self.larg + 2 * ECART), 2.2), mode)
-        else:
-            it = self.items_p[self.courante if self.courante < len(self.items_p) else 0]
-            self.mettre_zoom(min(w / (it.w + 2 * ECART), self.viewport().height() / (it.h + 2 * ECART)), mode)
-            self.aller(self.courante)
+        self._ajustement = True         # changer le zoom peut redimensionner la vue, qui rappellerait ajuster
+        n = min(self.courante, len(self.items_p) - 1)       # le zoom fait défiler : on retient où on était
+        haut = self.mapToScene(0, 0).y()
+        try:
+            for _ in range(2):
+                taille = self.viewport().size()
+                w = max(100, taille.width() - 4)
+                if mode == "largeur":
+                    self.mettre_zoom(min(w / (self.larg + 2 * ECART), 2.2), mode)
+                else:
+                    it = self.items_p[n]
+                    self.mettre_zoom(min(w / (it.w + 2 * ECART), taille.height() / (it.h + 2 * ECART)), mode)
+                if self.viewport().size() == taille:
+                    break
+            if mode == "largeur":
+                self.verticalScrollBar().setValue(round(haut * self.zoom))
+            else:
+                self.aller(n)
+        finally:
+            self._ajustement = False
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -267,7 +280,9 @@ class Vue(QGraphicsView):
 
     def wheelEvent(self, e):
         if e.modifiers() & Qt.ControlModifier:
+            self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
             self.mettre_zoom(self.zoom * (1.15 if e.angleDelta().y() > 0 else 1 / 1.15))
+            self.setTransformationAnchor(QGraphicsView.AnchorViewCenter)
         else:
             super().wheelEvent(e)
 

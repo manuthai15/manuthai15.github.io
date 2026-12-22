@@ -139,7 +139,11 @@ def parcours(dire):
         f.menus.setCurrentIndex(0); att(); z = v.zoom; f.zoomer(1.2); att(250); assert abs(v.zoom - z * 1.2) < .01, ("zoom", z, v.zoom, v.ajuste)
         v.ajuster("page"); v.aller(3); y1 = v.verticalScrollBar().value(); att(250); etat = (v.courante, v.zoom, y1, v.verticalScrollBar().value(), v.verticalScrollBar().maximum(), v.viewport().size(), o.vign.hasFocus(), [(i.y(), i.h) for i in v.items_p])
         assert v.courante == 3, etat
-        v.ajuster("largeur")
+        for n in (0, 2, 5):       # changer de réglage ou de taille de fenêtre ne doit jamais changer de page
+            v.ajuster("largeur"); v.aller(n); att(); assert v.courante == n, (n, v.courante)
+            v.ajuster("page"); att(); assert v.courante == n, ("page", n, v.courante)
+            f.resize(1100, 700); att(); f.resize(1360, 860); att(); assert v.courante == n, ("taille", n, v.courante)
+            v.ajuster("largeur"); att(); assert v.courante == n, ("largeur", n, v.courante)
     def imprimer():
         from PySide6.QtPrintSupport import QPrinter
         pr = QPrinter(QPrinter.HighResolution); pr.setOutputFormat(QPrinter.PdfFormat); c = os.path.join(t, "imp.pdf"); pr.setOutputFileName(c)
