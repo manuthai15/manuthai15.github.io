@@ -1,0 +1,67 @@
+name: PDF VIP pour Windows
+on:
+  push:
+    paths: ["pdf-vip-windows/**", ".github/workflows/pdf-vip-windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: pdf-vip-windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          pip install PySide6-Essentials==6.12.1 pyinstaller
+          pip install --no-deps pymupdf==2.3
+      - name: Fabriquer
+        run: |
+          pyinstaller --noconfirm PDFVIP.spec
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+            $env:PATH += ";C:\Program Files (x86)\Inno Setup 6"
+          }
+          iscc installateur.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Installer puis tester le logiciel installé
+        timeout-minutes: 8
+        run: |
+          Start-Process sortie\Installer-PDF-VIP.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\PDF VIP\PDF VIP.exe"
+          if (-not (Test-Path $exe)) { echo "::error::exe absent"; exit 1 }
+          $env:PDFVIP_SORTIE = (New-Item -ItemType Directory captures -Force).FullName
+          $p = Start-Process $exe -ArgumentList "--test" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill() }
+          if (Test-Path captures\resultat.txt) { Get-Content captures\resultat.txt -Encoding utf8 }
+          if (-not (Select-String -Path captures\resultat.txt -Pattern "ECHECS 0" -Quiet)) {
+            Get-Content captures\resultat.txt -Encoding utf8 | Select-String "KO|Error|ECHECS" | Select-Object -First 8 | % { echo "::error::$_" }
+            exit 1
+          }
+          $cmd = (Get-ItemProperty "HKCU:\Software\Classes\PDFVIP.Document\shell\open\command")."(default)"
+          echo "Association : $cmd"
+          if ($cmd -notlike "*PDF VIP.exe*") { exit 1 }
+          # double-clic sur un PDF, deux fois : une seule fenêtre doit rester
+          python -c "import tests_moteur as t; [open(f'double {i}.pdf','wb').write(t.exemple(2).octets()) for i in (1,2)]"
+          $env:PDFVIP_SORTIE = ""
+          Start-Process $exe -ArgumentList "`"$pwd\double 1.pdf`""; Start-Sleep 8
+          Start-Process $exe -ArgumentList "`"$pwd\double 2.pdf`""; Start-Sleep 6
+          $n = @(Get-Process "PDF VIP" -ErrorAction SilentlyContinue)
+          echo "Fenetres : $($n.Count) - $($n[0].MainWindowTitle)"
+          if ($n.Count -ne 1 -or $n[0].MainWindowTitle -notlike "double 2*") { echo "::error::ouverture par double-clic : $($n.Count) $($n[0].MainWindowTitle)"; exit 1 }
+          $n | Stop-Process
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: pdf-vip-windows/captures }
+      - name: Publier
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view pdf-vip-windows 2>$null
+          if ($LASTEXITCODE) { gh release create pdf-vip-windows --latest=false --title "PDF VIP pour Windows" --notes "Télécharge Installer-PDF-VIP.exe et ouvre-le." }
+          gh release upload pdf-vip-windows sortie/Installer-PDF-VIP.exe --clobber
+          exit $LASTEXITCODE
