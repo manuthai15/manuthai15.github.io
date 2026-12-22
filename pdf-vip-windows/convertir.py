@@ -40,34 +40,19 @@ def convertir(doc, fmt, dossier, base, dpi=200, suivi=lambda i, n: None):
 
 
 def en_txt(doc, base, suivi):
-    return ("\ufeff" + "\r\n\r\n".join("\r\n".join(p.get_text(sort=True).rstrip().splitlines()) for p in doc)).encode("utf-8")
+    return ("\ufeff" + "\r\n\r\n".join("\r\n".join(p.get_text(flags=m.SANS_LIGATURES, sort=True).rstrip().splitlines()) for p in doc)).encode("utf-8")
 
 
 # ---------------------------------------------------------------- Word
 def en_docx(doc, base, suivi):
-    import logging
-    logging.disable(logging.CRITICAL)
-    d = tempfile.mkdtemp()
+    import mot
     try:
-        from pdf2docx import Converter
-        src, dst = os.path.join(d, "a.pdf"), os.path.join(d, "a.docx")
-        with open(src, "wb") as f:
-            f.write(doc.tobytes(garbage=3, encryption=mu.PDF_ENCRYPT_NONE))
-        suivi(0, 2)
-        c = Converter(src)
-        try:
-            c.convert(dst, multi_processing=False, ignore_page_error=False)
-        finally:
-            c.close()
-        suivi(1, 2)
-        with open(dst, "rb") as f:
-            data = f.read()
-        if _texte_docx(data) >= .8 * len(re.sub(r"\s", "", "".join(p.get_text() for p in doc))):
+        data = mot.convertir(doc, suivi)
+        if _texte_docx(data) >= .9 * len(re.sub(r"\s", "", "".join(p.get_text() for p in doc))) or any(p.rotation for p in doc):
             return data
     except Exception:
-        pass
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+        if os.environ.get("PDFVIP_TEST"):
+            raise
     return _docx_simple(doc)
 
 
@@ -146,7 +131,7 @@ def _valeur(t):
 def _colonnes(page):
     """Sans tableau tracé : range les mots en colonnes d'après leur position."""
     lignes = {}
-    for w in page.get_text("words"):
+    for w in page.get_text("words", flags=mu.TEXTFLAGS_WORDS & ~mu.TEXT_PRESERVE_LIGATURES):
         r = m.vers_vue(page, w[:4])
         lignes.setdefault(round((r.y0 + r.y1) / 2 / 5), []).append((r.x0, r.x1, w[4], r.height))
     cles, fus = sorted(lignes), []

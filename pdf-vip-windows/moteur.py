@@ -17,6 +17,9 @@ mu._layout_enabled = False       # détection classique des tableaux, sans le gr
 IMAGES = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp")
 
 
+SANS_LIGATURES = mu.TEXTFLAGS_TEXT & ~mu.TEXT_PRESERVE_LIGATURES      # « ﬁ » devient « fi »
+
+
 class Refus(Exception):
     """Erreur à montrer telle quelle à l'utilisateur."""
 
@@ -537,7 +540,7 @@ def compresser(document, niveau):
 # ---------------------------------------------------------------- commentaires
 def mots_entre(page, a, b):
     """Rectangles (un par ligne) et texte entre deux points, comme une sélection de texte."""
-    mots = page.get_text("words", sort=False)
+    mots = page.get_text("words", flags=mu.TEXTFLAGS_WORDS & ~mu.TEXT_PRESERVE_LIGATURES, sort=False)
     a, b = vers_pdf(page, a), vers_pdf(page, b)
     if not mots:
         return [], ""
@@ -644,7 +647,7 @@ def aplatir(doc):
 
 # ---------------------------------------------------------------- divers
 def texte_complet(doc):
-    return "\n\n".join(p.get_text(sort=True).strip() for p in doc).strip()
+    return "\n\n".join(p.get_text(flags=SANS_LIGATURES, sort=True).strip() for p in doc).strip()
 
 
 def chercher(doc, mot):

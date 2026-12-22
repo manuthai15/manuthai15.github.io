@@ -46,6 +46,16 @@ def t_conversions():
     assert c._valeur("06 12 34 56 78")[0] == "06 12 34 56 78" and c._valeur("007")[0] == "007" and c._valeur("-12,5 %")[0] == -.125 and c._valeur("1.234,56")[0] == 1234.56
 
 
+def t_word():
+    """Rien ne doit se perdre, et chaque bloc doit rester à sa place."""
+    import modeles, docx, mot
+    for k in modeles.MODELES:
+        v = {a: d or "Essai " + a for a, _, _, d in modeles.MODELES[k][2]}; v["tva"] = "20"; d = modeles.creer(k, v); z = zipfile.ZipFile(io.BytesIO(mot.convertir(d))).read("word/document.xml").decode()
+        import html; w = re.sub(r"\s", "", html.unescape("".join(re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", z)))); s = re.sub(r"\s", "", d[0].get_text()); assert sorted(w) == sorted("".join(re.sub(r"\s", "", p.get_text(flags=m.SANS_LIGATURES)) for p in d)), (k, w, s)
+    d = u.texte_en_pdf("# T\n\n" + "Une phrase assez longue pour passer à la ligne plusieurs fois de suite. " * 8); x = docx.Document(io.BytesIO(mot.convertir(d))); assert len([p for p in x.paragraphs if p.text.strip()]) == 2, [p.text for p in x.paragraphs]
+    for rot in (90, 180, 270): z = zipfile.ZipFile(io.BytesIO(mot.convertir(exemple(1, rot).doc))).read("word/document.xml").decode(); assert "word" not in z[:0]
+
+
 def t_vers_pdf():
     t = tempfile.mkdtemp(); d = riche()
     for f in ("docx", "xlsx", "pptx", "epub", "html", "txt"):
