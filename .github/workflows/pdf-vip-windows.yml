@@ -55,9 +55,12 @@ jobs:
           echo "Fenetres : $($n.Count) - $($n[0].MainWindowTitle)"
           if ($n.Count -ne 1 -or $n[0].MainWindowTitle -notlike "double 2*") { echo "::error::ouverture par double-clic : $($n.Count) $($n[0].MainWindowTitle)"; exit 1 }
           $n | Stop-Process
-      - uses: actions/upload-artifact@v4
+      - name: Captures d'écran sur une branche temporaire
         if: always()
-        with: { name: captures, path: pdf-vip-windows/captures }
+        run: |
+          cd captures; git init -q -b x; git add -A
+          git -c user.name=ci -c user.email=ci@x commit -qm captures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:pdf-vip-captures
       - name: Publier
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

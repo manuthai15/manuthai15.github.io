@@ -136,7 +136,10 @@ def parcours(dire):
     def recherche():
         f.cherche.setText("deuxième"); f.chercher(); assert "Résultat" in f.message.text(); a = o.rang; f.chercher(); assert o.rang == a + 1; f.cherche.clear()
     def zoom():
-        f.menus.setCurrentIndex(0); z = v.zoom; f.zoomer(1.2); att(250); assert abs(v.zoom - z * 1.2) < .01; v.ajuster("page"); v.aller(3); att(250); assert v.courante == 3; v.ajuster("largeur")
+        f.menus.setCurrentIndex(0); att(); z = v.zoom; f.zoomer(1.2); att(250); assert abs(v.zoom - z * 1.2) < .01, ("zoom", z, v.zoom, v.ajuste)
+        v.ajuster("page"); v.aller(3); y1 = v.verticalScrollBar().value(); att(250); etat = (v.courante, v.zoom, y1, v.verticalScrollBar().value(), v.verticalScrollBar().maximum(), v.viewport().size(), v.vign.hasFocus(), [(i.y(), i.h) for i in v.items_p])
+        assert v.courante == 3, etat
+        v.ajuster("largeur")
     def imprimer():
         from PySide6.QtPrintSupport import QPrinter
         pr = QPrinter(QPrinter.HighResolution); pr.setOutputFormat(QPrinter.PdfFormat); c = os.path.join(t, "imp.pdf"); pr.setOutputFileName(c)
