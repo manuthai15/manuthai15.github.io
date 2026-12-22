@@ -420,7 +420,7 @@ class Vue(QGraphicsView):
             path.addEllipse(r)
         else:
             path.addRect(r)
-            if o in ("recadrer", "zone"):
+            if o in ("recadrer", "zone") or o.startswith("f_"):
                 pen = QPen(BLEU, 1.5, Qt.DashLine)
                 pen.setCosmetic(True)
             elif o == "caviarder":
@@ -439,6 +439,21 @@ class Vue(QGraphicsView):
         (n, a), b = self.debut, getattr(self, "fin", None)
         self.debut = self.fin = None
         o = self.outil
+        if o.startswith("f_"):
+            c = b or a
+            self.effacer_apercu()
+            r = (min(a.x(), c.x()), min(a.y(), c.y()), max(a.x(), c.x()), max(a.y(), c.y()))
+            if r[2] - r[0] < 8 or r[3] - r[1] < 8:
+                for ch in self.o.champs(n):
+                    if ch["rect"].contains((a.x(), a.y())):
+                        return self.f.menu_champ(n, ch, e.globalPosition().toPoint())
+                if o != "f_case":
+                    return self.info.emit("Glisse pour tracer le champ. Clique sur un champ existant pour le renommer ou le supprimer.")
+                r = (a.x() - 8, a.y() - 8, a.x() + 8, a.y() + 8)
+            elif o == "f_case":
+                k = min(r[2] - r[0], r[3] - r[1])
+                r = (r[0], r[1], r[0] + k, r[1] + k)
+            return self.f.nouveau_champ(n, o, r)
         if o == "main":
             if self.selection:
                 self.info.emit("Texte sélectionné. Ctrl+C pour le copier.")
@@ -504,7 +519,7 @@ class Vue(QGraphicsView):
 
     def _survol(self, pos):
         self._effacer(self.survols)
-        if self.editeur is not None or self.outil not in ("editer", "main"):
+        if self.editeur is not None or self.outil not in ("editer", "main") and not self.outil.startswith("f_"):
             return
         n, p = self.lieu(pos)
         if n is None:
@@ -523,7 +538,7 @@ class Vue(QGraphicsView):
             for c in self.o.champs(n):
                 self.survols.append(self._rect_item(n, c["rect"], "none", QColor(31, 78, 158, 35)))
                 sur |= c["rect"].contains((p.x(), p.y()))
-            self.viewport().setCursor(Qt.PointingHandCursor if sur else Qt.ArrowCursor)
+            self.viewport().setCursor(Qt.PointingHandCursor if sur else Qt.ArrowCursor if self.outil == "main" else Qt.CrossCursor)
 
     # -- modifier l'existant
     def _editer(self, n, p, glob):

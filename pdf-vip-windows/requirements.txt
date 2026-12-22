@@ -1,0 +1,10 @@
+PySide6-Essentials==6.12.1
+pyinstaller
+python-docx==1.2.0
+openpyxl==3.1.5
+python-pptx==1.0.2
+pyHanko==0.38.2
+cryptography==51.0.1
+PyYAML
+fonttools==4.69.1
+numpy==2.5.5

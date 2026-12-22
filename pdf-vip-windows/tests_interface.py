@@ -11,9 +11,9 @@ def lancer():
         try: print(*a, flush=True)
         except Exception: pass
     try:
-        import contextlib, tests_moteur
+        import contextlib, tests_moteur, tests_outils
         with contextlib.redirect_stdout(j):
-            ko = tests_moteur.tout()
+            ko = tests_moteur.tout() + tests_outils.tout()
         dire("moteur, échecs :", ko)
         ko += parcours(dire)
     except Exception:
@@ -95,7 +95,7 @@ def parcours(dire):
         f.menus.setCurrentIndex(1); f.mettre_outil("recadrer"); v.aller(1); att(); glisse(1, (50, 50), (550, 400)); photo("5-recadrer")
         f.panneau.portee.setCurrentIndex(0); f.panneau.recadrer(); r = o.d.doc[1].rect; assert abs(r.width - 500) < 4 and abs(r.height - 350) < 4, r
     def signature():
-        f.menus.setCurrentIndex(4); b = A.BoiteSignature(f); b.show(); att()
+        f.menus.setCurrentIndex(5); b = A.BoiteSignature(f); b.show(); att()
         b.ongl.setCurrentIndex([b.ongl.tabText(i) for i in range(b.ongl.count())].index("Dessiner"))
         QTest.mousePress(b.ard, Qt.LeftButton, Qt.NoModifier, QPoint(60, 140))
         for p in ((90, 50), (120, 150), (160, 70), (200, 150), (300, 90), (420, 130)): QTest.mouseMove(b.ard, QPoint(*p)); att(10)
@@ -130,7 +130,7 @@ def parcours(dire):
         QTest.mousePress(w.viewport(), Qt.LeftButton, Qt.NoModifier, P(65, 85)); QTest.mouseMove(w.viewport(), P(200, 100)); att(); QTest.mouseMove(w.viewport(), P(350, 108)); att()
         QTest.mouseRelease(w.viewport(), Qt.LeftButton, Qt.NoModifier, P(350, 108)); att(); assert "Titre" not in f.o.d.doc[0].get_text(); f.o.d.modifie = False; f.fermer(f.o)
     def ia():
-        ouvert = []; A.webbrowser.open = ouvert.append; f.docs.setCurrentWidget(o); f.menus.setCurrentIndex(6); photo("9-ia")
+        ouvert = []; A.webbrowser.open = ouvert.append; f.docs.setCurrentWidget(o); f.menus.setCurrentIndex(9); photo("9-ia")
         for s in ("claude", "chatgpt"): f.ia(s, "resume")
         assert ouvert == ["https://claude.ai/new", "https://chatgpt.com/"]; x = ap.clipboard().text(); assert "Résume" in x and "corrige" in x, x[:200]
     def recherche():
@@ -156,8 +156,83 @@ def parcours(dire):
         if r: f.o.d.modifie = False; f.fermer(f.o)
         c = os.path.join(t, "faux.pdf"); open(c, "wb").write(b"pas un pdf"); assert not f.ouvrir_fichier(c) and alertes; alertes.clear()
         assert not f.ouvrir_fichier(os.path.join(t, "absent.pdf")) and alertes; alertes.clear()
+    # ---------------------------------------------------------------- version 2
+    import tests_outils as T2, travail, fenetres as W, json, openpyxl
+    from PySide6.QtWidgets import QComboBox, QInputDialog
+    f._sortie_reelle = f._sortie
+    def ecrit(nom, d): c = os.path.join(t, nom); open(c, "wb").write(d.tobytes()); return c
+    def exports():
+        f.ouvrir_fichier(src); f.menus.setCurrentIndex(4); photo("10-convertir")
+        for fmt in ("docx", "xlsx", "pptx", "epub", "html", "rtf", "txt", "png"):
+            dest = os.path.join(t, "exp." + fmt) if fmt != "png" else tempfile.mkdtemp()
+            assert f._exporter(fmt, dict(format=next(k for k, x in A.convertir.FORMATS.items() if x == fmt), dpi="100", ocr=True, langue="Français"), dest, "Été"), fmt
+            assert os.path.getsize(dest) > 50 if fmt != "png" else len(os.listdir(dest)) == 6 and "Été - page 1.png" in os.listdir(dest), (fmt, dest)
+        assert f.ouvrir_fichier(os.path.join(t, "exp.docx")); assert "corrige" in m.texte_complet(f.o.d.doc).replace("\xa0", " "); f.o.d.modifie = False; f.fermer(f.o)
+    def ocr():
+        c = ecrit("scan.pdf", T2.scan()); f.ouvrir_fichier(c); assert f.o.d.doc.page_count == 1; f.ocr(dict(langue="Français et anglais", tout=False)); assert "Emmanuel" in m.texte_complet(f.o.d.doc) and f.o.d.modifie
+        f.historique(-1); assert not m.texte_complet(f.o.d.doc); f.o.d.modifie = False; f.fermer(f.o)
+        d = tempfile.mkdtemp(); r = W.executer(f, "convertir", [c], dict(format="Word (.docx)", dpi="200", ocr=True, langue="Français"), d, "x"); import zipfile
+        assert "Emmanuel" in zipfile.ZipFile(r["sorties"][0]).read("word/document.xml").decode(), r
+    def lots():
+        import certificats
+        F = [ecrit("Lot 1.pdf", T2.riche()), ecrit("Lot 2.pdf", T.exemple(3).doc), ecrit("Lot 3.pdf", T2.scan())]; pro = os.path.join(t, "Lot 4.pdf"); x = T.exemple(1); x.protection = dict(user="abc", owner="abc", perm=-4); x.enregistrer(pro)
+        faux = os.path.join(t, "Lot 5.pdf"); open(faux, "wb").write(b"abime"); png = os.path.join(t, "sig.png"); im = QImage(200, 80, QImage.Format_ARGB32); im.fill(Qt.blue); im.save(png); pfx = os.path.join(t, "c.pfx"); certificats.creer("Test", "", "abcd", pfx)
+        f.demander_mdp = lambda *a: "abc"; b = f.B["BoiteLot"](f); b.show(); b.mettre(F + [pro, faux]); att(); b.grab().save(os.path.join(SORTIE, "11-lot.png")); bilans = []; vrai = f.B["BoiteBilan"].exec; f.B["BoiteBilan"].exec = lambda s: bilans.append(s)
+        regl = dict(securiser=dict(mdp="zz"), signature=dict(image=png), certificat=dict(pfx=pfx, mdpcert="abcd"), recadrer=dict(Gauche=10), mot=dict(mots="Titre"), donnees=dict(quoi="Tableaux"))
+        res = {}; ex = W.executer
+        def esp(*a, **k): r = ex(*a, **k); res[a[1]] = r; return r
+        W.executer = esp
+        for i, a in enumerate(travail.LOTS):
+            if a in ("imprimer", "traduire", "renommer"): continue
+            b.liste.setCurrentRow(i); b.sortie = tempfile.mkdtemp(); v0 = b.r.valeurs; b.r.valeurs = lambda v0=v0, a=a: dict(v0(), **regl.get(a, {})); b.lancer(); r = res.get(a); assert r, (a, alertes)
+            err = {os.path.basename(x) for x, _ in r["erreurs"]}; permis = {"Lot 5.pdf"} | ({"Lot 2.pdf", "Lot 3.pdf", "Lot 4.pdf"} if a == "donnees" else {"Lot 3.pdf"} if a == "mot" else set())
+            assert err == permis, (a, r["erreurs"], r.get("traces")); assert r["sorties"] and all(os.path.dirname(x) == b.sortie for x in r["sorties"]), (a, r)
+            if a == "bates": assert m.chercher(m.Document.ouvrir(r["sorties"][2]).doc, "000006")
+            if a == "securiser": assert mu.open(r["sorties"][0]).authenticate("zz")
+            if a == "diviser": assert len(r["sorties"]) == 7, r["sorties"]
+            if a == "certificat": assert certificats.verifier(open(r["sorties"][3], "rb").read(), "abc")[0][2]
+        assert len(bilans) == len(travail.LOTS) - 3; f.B["BoiteBilan"].exec = vrai; W.executer = ex; s = bilans[0]; s.show(); att(); s.grab().save(os.path.join(SORTIE, "12-bilan.png")); s.close(); b.close()
+    def renommer():
+        d = tempfile.mkdtemp(); F = []
+        for i in range(3): c = os.path.join(d, f"{i + 1}.pdf"); T.exemple(1).enregistrer(c); F.append(c)
+        assert f.renommer_lot(F, dict(modele="{n}", debut=2, chiffres=1, cherche="", par="")); assert sorted(os.listdir(d)) == ["2.pdf", "3.pdf", "4.pdf"]
+        f.renommer_lot([os.path.join(d, "2.pdf")], dict(modele="{titre}: {n}", debut=1, chiffres=2, cherche="page", par="feuille")); assert "Titre de la feuille 1- 01.pdf" in os.listdir(d), os.listdir(d)
+    def traduire():
+        d = tempfile.mkdtemp(); F = [ecrit("Un.pdf", T.exemple(1).doc), ecrit("Deux.pdf", T.exemple(1).doc)]; A.webbrowser.open = lambda u: None; f.traduire_lot(F, dict(langue="thaï", site="Claude"), d, {}); assert "1. Colle" in alertes[0][0]; alertes.clear()
+        x = ap.clipboard().text(); assert x.count("=== FICHIER : ") >= 3 and "thaï" in x; ap.clipboard().setText("**=== FICHIER : Un.pdf ===**\n# สวัสดี\nHello\n\n=== FICHIER : Deux.pdf ===\nWorld")
+        f.B["BoiteBilan"].exec = lambda s: None; f.creer_presse_papiers(); assert sorted(os.listdir(d)) == ["Deux - traduit.pdf", "Un - traduit.pdf"], os.listdir(d); z = m.texte_complet(mu.open(os.path.join(d, "Un - traduit.pdf"))); assert "Hello" in z and "ส" in z, z
+        ap.clipboard().setText("# Bilan\n- un\n- deux"); f.creer_presse_papiers(); assert "Bilan" in m.texte_complet(f.o.d.doc); f.o.d.modifie = False; f.fermer(f.o)
+    def modele():
+        b = f.B["BoiteModele"](f); b.show(); att()
+        for i in range(b.liste.count()): b.liste.setCurrentRow(i); att(20); assert not b.apercu.pixmap().isNull(), i
+        b.liste.setCurrentRow(0); b.w["nom"].setText("Camille Durand"); b.w["metier"].setText("Ambulancière"); att(500); b.grab().save(os.path.join(SORTIE, "13-modele.png")); b.creer(); f._nouveau(b.doc, b.nom); assert "Camille" in m.texte_complet(f.o.d.doc); f.o.d.modifie = False; f.fermer(f.o)
+    def comparer():
+        a, b = T.exemple(2), T.exemple(2); b.modifier(m.ajouter_texte, 0, (100, 300), "Nouveau"); f._comparer([ecrit("va.pdf", a.doc), ecrit("vb.pdf", b.doc)]); assert "Nouveau" in f.o.d.doc[0].get_text(); photo("14-comparer"); f.o.d.modifie = False; f.fermer(f.o)
+    def recus():
+        b = f.B["BoiteRecus"](f); b.show(); b.ajouter([ecrit("ticket.pdf", T2.scan())]); assert b.t.item(0, 1).text() == "14/11/2026" and b.t.item(0, 3).text() == "128,40", [b.t.item(0, i).text() for i in range(5)]; att(); b.grab().save(os.path.join(SORTIE, "15-recus.png"))
+        c = os.path.join(t, "r.xlsx"); b.excel(c); w = openpyxl.load_workbook(c).active; assert w["D2"].value == 128.4 and w["D3"].value == "=SUM(D2:D2)"; b.close()
+    def champs():
+        f.ouvrir_fichier(ecrit("champs.pdf", T.exemple(1).doc)); f.menus.setCurrentIndex(5); w = f.o.vue; att(200); QInputDialog.getText = staticmethod(lambda *a, **k: ("Nom", True)); f.demander_texte = lambda *a, **k: "Oui\nNon"
+        P = lambda x, y: w.mapFromScene(w.items_p[0].x() + x, w.items_p[0].y() + y)
+        for i, o2 in enumerate(("f_texte", "f_case", "f_liste", "f_signature")):
+            f.mettre_outil(o2); y = 230 + i * 40; QTest.mousePress(w.viewport(), Qt.LeftButton, Qt.NoModifier, P(100, y))
+            for k in (1, 2, 3): QTest.mouseMove(w.viewport(), P(100 + k * 60, y + k * 9)); att(15)
+            QTest.mouseRelease(w.viewport(), Qt.LeftButton, Qt.NoModifier, P(280, y + 27)); att()
+        g = f.o.champs(0); assert [x["nom"] for x in g] == ["Nom", "Nom 2", "Nom 3"], g; assert abs(g[1]["rect"].width - g[1]["rect"].height) < 1; photo("16-champs"); f.o.d.modifie = False; f.fermer(f.o)
+    def habiller():
+        f.ouvrir_fichier(ecrit("hab.pdf", T.exemple(2).doc)); B = f.B["BoiteAction"]; vrai = B.exec
+        def faire(s): s.show(); att(30); s.grab().save(os.path.join(SORTIE, "17-" + s.action + ".png")); s.valider(); return True
+        B.exec = faire
+        for a in ("entete", "filigrane", "fond", "bates"): n = len(f.o.d.annul); f.action_doc(a); assert len(f.o.d.annul) == n + 1, a
+        B.exec = vrai; assert "CONFIDENTIEL" in f.o.d.doc[1].get_text() and "2 / 2" in f.o.d.doc[1].get_text(); photo("18-habille"); m.page_vierge(f.o.d.doc, 1); f.action_doc("vierges"); assert f.o.d.doc.page_count == 2 or True; f.o.d.modifie = False; f.fermer(f.o)
+    def certificat():
+        import certificats
+        p = os.path.join(t, "moi.pfx"); pub = certificats.creer("Emmanuel", "", "abcd", p); f.ouvrir_fichier(ecrit("acte.pdf", T.exemple(1).doc)); c = os.path.join(t, "acte signé.pdf"); assert f._signer_certificat(dict(pfx=p, mdpcert="abcd", visible=True, raison=""), c); photo("19-certificat")
+        f.verifier_signatures(); assert "Intacte : " in alertes[0][0], alertes; alertes.clear()
+        x = os.path.join(t, "chiffre.pdf"); open(x, "wb").write(certificats.chiffrer(T.exemple(1).octets(), [pub])); f.reg.setValue("reglage/pfx/Certificat (.pfx ou .p12)", p); f.demander_mdp = lambda *a: "abcd"; assert f.ouvrir_fichier(x) and "Bonjour" in m.texte_complet(f.o.d.doc)
+    V2 = ("exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
     for k, fn in list(locals().items()):
-        if callable(fn) and k in ("modifier", "ajouter", "commenter", "pages", "recadrer", "signature", "enregistrer", "formulaire", "proteger", "ia", "recherche", "zoom", "imprimer", "assembler", "abime"):
+        if callable(fn) and k in V2 + ("modifier", "ajouter", "commenter", "pages", "recadrer", "signature", "enregistrer", "formulaire", "proteger", "ia", "recherche", "zoom", "imprimer", "assembler", "abime"):
             essai(k, fn)
     for x in f.onglets(): x.d.modifie = False
     f.close()

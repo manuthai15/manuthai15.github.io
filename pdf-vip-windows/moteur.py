@@ -12,6 +12,7 @@ import pymupdf as mu
 warnings.filterwarnings("ignore", module="pymupdf")
 mu.TOOLS.mupdf_display_errors(False)
 mu.TOOLS.mupdf_display_warnings(False)
+mu._layout_enabled = False       # détection classique des tableaux, sans le gros modèle en option
 
 IMAGES = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp")
 
@@ -42,7 +43,8 @@ class Document:
             return
         self.doc = mu.open(stream=donnees, filetype="pdf")
         droits = 4
-        if self.doc.needs_pass:
+        verrou = bool(self.doc.needs_pass)      # à lire une seule fois : le relire après l'ouverture reverrouille le contenu
+        if verrou:
             if mot_de_passe is None:
                 raise MotDePasse()
             droits = self.doc.authenticate(mot_de_passe)
@@ -57,7 +59,7 @@ class Document:
             proprio = droits in (4, 6) and mot_de_passe is not None
             self.lecture_seule = not modifiable and not proprio
             pw = mot_de_passe or ""
-            self.protection = {"user": pw if self.doc.needs_pass or droits in (2, 6) else "",
+            self.protection = {"user": pw if verrou or droits in (2, 6) else "",
                                "owner": pw, "perm": perm}
             if self.lecture_seule:
                 self._original = donnees

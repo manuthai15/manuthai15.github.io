@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{7E0B7C52-6A4F-4C0E-9B57-2F0D5A1C8E31}
 AppName=PDF VIP
-AppVersion=1.0
+AppVersion=2.0
 AppPublisher=Emmanuel
 DefaultDirName={autopf}\PDF VIP
 DefaultGroupName=PDF VIP

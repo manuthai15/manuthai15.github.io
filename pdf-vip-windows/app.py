@@ -15,10 +15,14 @@ from PySide6.QtPrintSupport import QPrintDialog, QPrinter
 from PySide6.QtWidgets import *  # noqa
 
 import moteur as m
+import convertir
+import fenetres
+import travail
+from actions2 import Actions2
 from icones import ACCENT, icone, logo
 from vue import Vignettes, Vue, image_page
 
-NOM, VERSION = "PDF VIP", "1.0"
+NOM, VERSION = "PDF VIP", "2.0"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
@@ -30,11 +34,10 @@ QMainWindow, QDialog { background: #F6F8FB; }
 #haut QToolButton:hover { background: #2A4C90; }
 #haut QToolButton:disabled { background: transparent; }
 #menus { background: transparent; }
-#menus::tab { color: #C9D6EE; background: transparent; padding: 10px 15px 9px; border: none; border-bottom: 3px solid transparent; font-size: 14px; }
+#menus::tab { color: #C9D6EE; background: transparent; padding: 10px 11px 9px; border: none; border-bottom: 3px solid transparent; font-size: 14px; }
 #menus::tab:hover { color: white; }
 #menus::tab:selected { color: white; border-bottom: 3px solid #F5B53D; font-weight: 600; }
-#cherche { background: #2A4C90; color: white; border: 1px solid #4467AB; border-radius: 6px; padding: 5px 9px; }
-#cherche:focus { background: white; color: #1E2A3E; }
+#cherche { padding: 3px 8px; margin: 3px 8px 3px 4px; }
 #ruban, #ruban > QWidget > QWidget { background: white; }
 #ruban { border: none; border-bottom: 1px solid #D5DBE5; }
 #ruban QToolButton { border: 1px solid transparent; border-radius: 7px; padding: 5px 7px 4px; font-size: 12px; min-width: 54px; }
@@ -61,13 +64,17 @@ QStatusBar QToolButton { border: none; border-radius: 5px; padding: 3px; }
 QStatusBar QToolButton:hover { background: #EDF2FA; }
 QPushButton { background: white; border: 1px solid #C3CCDA; border-radius: 6px; padding: 7px 15px; }
 QPushButton:hover { background: #EDF2FA; border-color: #8FACD9; }
-QPushButton:default, #principal { background: #1F4E9E; border-color: #1F4E9E; color: white; font-weight: 600; }
+QPushButton:default, #principal { background: #1F4E9E; border-color: #1F4E9E; color: white; }
 QPushButton:default:hover, #principal:hover { background: #2A60BC; }
 QPushButton:disabled { color: #A9B2C1; background: #F1F3F7; border-color: #DDE2EA; }
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit { background: white; border: 1px solid #C3CCDA; border-radius: 6px; padding: 5px 8px; selection-background-color: #1F4E9E; }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus { border-color: #1F4E9E; }
 QListWidget { background: white; border: 1px solid #D5DBE5; border-radius: 6px; outline: none; }
 QListWidget::item { padding: 5px; }
+QProgressBar { background: #E2E7EF; border: none; border-radius: 4px; height: 8px; }
+QProgressBar::chunk { background: #1F4E9E; border-radius: 4px; }
+QTableWidget { background: white; border: 1px solid #D5DBE5; gridline-color: #E2E7EF; }
+QHeaderView::section { background: #EDF2FA; border: none; border-bottom: 1px solid #D5DBE5; padding: 6px; font-weight: 600; }
 QListWidget::item:selected { background: #DCE7F8; color: #1E2A3E; }
 QMenu { background: white; border: 1px solid #C3CCDA; padding: 5px; }
 QMenu::item { padding: 7px 26px 7px 14px; border-radius: 5px; }
@@ -257,7 +264,8 @@ class Panneau(QScrollArea):
     TITRES = {"main": "Lecture", "editer": "Modifier", "texte": "Ajouter du texte", "surligner": "Surligner", "souligner": "Souligner",
               "barrer": "Barrer", "note": "Note", "encre": "Crayon", "rectangle": "Rectangle", "ellipse": "Ellipse", "trait": "Trait",
               "fleche": "Flèche", "zone": "Zone de texte", "recadrer": "Recadrer", "caviarder": "Caviarder", "coche": "Coche",
-              "croix": "Croix", "date": "Date du jour"}
+              "croix": "Croix", "date": "Date du jour", "f_texte": "Champ de texte", "f_multi": "Champ de plusieurs lignes", "f_case": "Case à cocher",
+              "f_liste": "Liste de choix", "f_signature": "Zone à signer"}
     AIDES = {"main": "Clique sur un champ de formulaire pour le remplir. Glisse sur le texte pour le sélectionner, puis Ctrl+C.",
              "editer": "Clique sur une ligne de texte pour la corriger, ou sur une image pour la remplacer. Entrée pour valider, Échap pour annuler. La barre bleue déplace le texte.",
              "texte": "Clique où tu veux écrire. Entrée pour valider.",
@@ -267,7 +275,9 @@ class Panneau(QScrollArea):
              "zone": "Glisse pour tracer le cadre, puis écris.",
              "recadrer": "Glisse sur la page pour choisir ce que tu gardes, ou règle les marges à retirer.",
              "caviarder": "Glisse sur ce qui doit disparaître. Le contenu est vraiment supprimé du fichier.",
-             "coche": "Clique dans la case.", "croix": "Clique dans la case.", "date": "Clique où poser la date."}
+             "coche": "Clique dans la case.", "croix": "Clique dans la case.", "date": "Clique où poser la date.", "f_signature": "Glisse pour tracer l'endroit où la personne doit signer.",
+             "f_case": "Clique où tu veux une case. Clique sur un champ existant pour le renommer ou le supprimer.",
+             **{k: "Glisse pour tracer le champ. Clique sur un champ existant pour le renommer ou le supprimer." for k in ("f_texte", "f_multi", "f_liste")}}
     DEFAUTS = {"surligner": dict(couleur=(1, .83, 0)), "souligner": dict(couleur=(.12, .56, .31)), "barrer": dict(couleur=(.78, .16, .16)),
                "note": dict(couleur=(1, .83, 0)), **{k: dict(couleur=(.78, .16, .16)) for k in ("encre", "rectangle", "ellipse", "trait", "fleche")},
                "coche": dict(taille=16.0), "croix": dict(taille=16.0)}
@@ -410,7 +420,7 @@ class Panneau(QScrollArea):
         self.outil = outil
         self.titre.setText(self.TITRES.get(outil, ""))
         self.aide.setText(self.AIDES.get(outil, ""))
-        self.s_couleur.setVisible(outil not in ("main", "recadrer", "caviarder"))
+        self.s_couleur.setVisible(outil not in ("main", "recadrer", "caviarder") and not outil.startswith("f_"))
         self.s_texte.setVisible(outil in ("editer", "texte", "date", "zone", "coche", "croix"))
         self.s_trait.setVisible(outil in ("encre", "rectangle", "ellipse", "trait", "fleche"))
         self.s_crop.setVisible(outil == "recadrer")
@@ -808,7 +818,10 @@ class BoiteSignature(Boite):
 
 
 # ==================================================================== fenêtre
-class Fenetre(QMainWindow):
+Actions2.B = fenetres.fabrique_boites(Boite)
+
+
+class Fenetre(QMainWindow, Actions2):
     def __init__(self):
         super().__init__()
         self.reg = QSettings(NOM, NOM)
@@ -828,6 +841,7 @@ class Fenetre(QMainWindow):
         h.setSpacing(0)
         self.pile = QStackedWidget()
         self.docs = QTabWidget(objectName="docs", tabsClosable=True, movable=True, documentMode=True)
+        self.docs.setCornerWidget(self.cherche)
         self.docs.tabBar().setElideMode(Qt.ElideRight)
         self.docs.tabCloseRequested.connect(lambda i: self.fermer(self.docs.widget(i)))
         self.docs.currentChanged.connect(self._onglet_change)
@@ -877,15 +891,13 @@ class Fenetre(QMainWindow):
                 self.b_retablir = b
         h.addSpacing(10)
         self.menus = QTabBar(objectName="menus", drawBase=False, expanding=False)
-        self.menus.setUsesScrollButtons(False)
+        self.menus.setUsesScrollButtons(True)
         self.menus.setElideMode(Qt.ElideNone)
-        h.addWidget(self.menus)
-        h.addStretch(1)
+        h.addWidget(self.menus, 1)
         self.cherche = QLineEdit(objectName="cherche", placeholderText="Chercher dans le PDF", clearButtonEnabled=True)
-        self.cherche.setFixedWidth(200)
+        self.cherche.setFixedWidth(230)
         self.cherche.returnPressed.connect(self.chercher)
         self.cherche.textChanged.connect(lambda t: self.o and not t and self.o.vue.montrer_trouves([], 0))
-        h.addWidget(self.cherche)
         self.besoin_doc.append(self.cherche)
         return w
 
@@ -893,17 +905,21 @@ class Fenetre(QMainWindow):
         self.ruban = QStackedWidget()
         self.ruban.setFixedHeight(82)
         S = None
+        A = lambda a: (lambda: self.action_doc(a))
+        X = lambda f: (lambda: self.exporter(f))
         ia = lambda site: [("Résumer le document", lambda: self.ia(site, "resume")), ("Traduire…", lambda: self.ia(site, "traduire")),
-                           ("Corriger les fautes", lambda: self.ia(site, "corriger")), ("Expliquer simplement", lambda: self.ia(site, "expliquer")),
+                           ("Corriger les fautes", lambda: self.ia(site, "corriger")), ("Repérer un texte écrit par une IA", lambda: self.ia(site, "detecter")), ("Expliquer simplement", lambda: self.ia(site, "expliquer")),
                            ("Poser ma propre question", lambda: self.ia(site, "libre"))]
         plan = [
-            ("Accueil", [("ouvrir", "Ouvrir", self.ouvrir, 0), ("nouveau", "Créer", [("Page vierge", self.creer_vierge), ("À partir d'images…", self.creer_images)], 0),
+            ("Accueil", [("ouvrir", "Ouvrir", self.ouvrir, 0), ("nouveau", "Créer", [("À partir de fichiers (Word, Excel, images…)…", self.creer_fichiers), ("À partir d'images…", self.creer_images), ("À partir d'un modèle…", self.creer_modele),
+                                                   ("Avec le scanner…", self.numeriser), ("Avec le texte copié", self.creer_presse_papiers), ("Page vierge", self.creer_vierge)], 0),
                          ("fusionner", "Fusionner", self.fusionner, 0), S, ("enregistrer", "Enregistrer", self.enregistrer, 1),
                          ("enregistrersous", "Enregistrer\nsous", self.enregistrer_sous, 1), ("compresser", "Compresser", [(n + "…", lambda n=n: self.compresser(n)) for n in m.NIVEAUX], 1),
                          ("imprimer", "Imprimer", self.imprimer, 1), S, ("curseur", "Sélection", "main", 1), ("editer", "Modifier", "editer", 1),
                          ("signature", "Signer", self.signer, 1)]),
             ("Modifier", [("curseur", "Sélection", "main", 1), ("editer", "Texte et\nimages", "editer", 1), ("texte", "Ajouter\ndu texte", "texte", 1),
-                          ("image", "Ajouter\nune image", self.ajouter_image, 1), S, ("recadrer", "Recadrer", "recadrer", 1),
+                          ("image", "Ajouter\nune image", self.ajouter_image, 1), S, ("entete", "En-tête et\npied de page", A("entete"), 1), ("filigrane", "Filigrane", A("filigrane"), 1),
+                          ("fond", "Arrière-plan", A("fond"), 1), ("bates", "Numéroter\n(Bates)", A("bates"), 1), S, ("recadrer", "Recadrer", "recadrer", 1),
                           ("tournerg", "Tourner\nà gauche", lambda: self.tourner(-90), 1), ("tournerd", "Tourner\nà droite", lambda: self.tourner(90), 1)]),
             ("Commenter", [("curseur", "Sélection", "main", 1), S, ("surligner", "Surligner", "surligner", 1), ("souligner", "Souligner", "souligner", 1),
                            ("barrer", "Barrer", "barrer", 1), S, ("note", "Note", "note", 1), ("zone", "Zone de texte", "zone", 1), S, ("encre", "Crayon", "encre", 1),
@@ -911,12 +927,25 @@ class Fenetre(QMainWindow):
             ("Pages", [("tournerg", "Tourner\nà gauche", lambda: self.tourner(-90), 1), ("tournerd", "Tourner\nà droite", lambda: self.tourner(90), 1), S,
                        ("vierge", "Page\nvierge", self.inserer_vierge, 1), ("inserer", "Insérer\nun fichier", self.inserer_fichier, 1),
                        ("dupliquer", "Dupliquer", self.dupliquer, 1), ("supprimer", "Supprimer", self.supprimer_pages, 1), S,
-                       ("extraire", "Extraire", self.extraire, 1), ("diviser", "Diviser", self.diviser, 1), ("fusionner", "Fusionner", self.fusionner, 0)]),
+                       ("extraire", "Extraire", self.extraire, 1), ("diviser", "Diviser", self.diviser, 1), ("fusionner", "Fusionner", self.fusionner, 0), S, ("balai", "Retirer les\npages vierges", A("vierges"), 1)]),
+            ("Convertir", [("word", "Word", X("docx"), 1), ("tableau", "Excel", X("xlsx"), 1), ("ppt", "PowerPoint", X("pptx"), 1),
+                           ("image", "Images", [("Images PNG…", X("png")), ("Images JPEG…", X("jpg"))], 1),
+                           ("livre", "Autres\nformats", [("Livre numérique EPUB…", X("epub")), ("Page web HTML…", X("html")), ("Texte enrichi RTF…", X("rtf")), ("Texte simple…", X("txt")), ("Pour Pages d'Apple (fichier Word)…", X("docx"))], 1), S,
+                           ("ocr", "OCR", A("ocr"), 1), S, ("nouveau", "Vers PDF", self.creer_fichiers, 0), ("lot", "Par lot", lambda: self.lot("convertir"), 0)]),
             ("Remplir et signer", [("curseur", "Remplir les\nchamps", "main", 1), ("texte", "Texte", "texte", 1), ("coche", "Coche", "coche", 1), ("croix", "Croix", "croix", 1),
-                                   ("date", "Date", "date", 1), S, ("signature", "Signature", self.signer, 1), S, ("aplatir", "Figer le\nformulaire", self.figer, 1)]),
+                                   ("date", "Date", "date", 1), S, ("signature", "Signature", self.signer, 1), ("envoyer", "Demander une\nsignature", self.demander_signature, 1), S,
+                                   ("champ", "Champ\nde texte", "f_texte", 1), ("champmulti", "Plusieurs\nlignes", "f_multi", 1), ("champcase", "Case à\ncocher", "f_case", 1), ("champliste", "Liste", "f_liste", 1),
+                                   ("signature", "Zone à\nsigner", "f_signature", 1), S, ("aplatir", "Figer le\nformulaire", self.figer, 1)]),
             ("Protéger", [("cadenas", "Mot de\npasse", self.proteger, 1), ("cadenasouvert", "Retirer la\nprotection", self.deproteger, 1), S,
-                          ("caviarder", "Caviarder", "caviarder", 1), ("balai", "Effacer les\ninfos cachées", self.nettoyer, 1)]),
-            ("IA", [("etincelle", "Claude", ia("claude"), 1), ("bulle", "ChatGPT", ia("chatgpt"), 1)]),
+                          ("caviarder", "Caviarder", "caviarder", 1), ("chercher", "Caviarder\nun mot", A("mot"), 1), ("balai", "Effacer les\ninfos cachées", self.nettoyer, 1), S,
+                          ("certificat", "Signer avec\nun certificat", self.signer_certificat, 1), ("coche", "Vérifier les\nsignatures", self.verifier_signatures, 1),
+                          ("cadenas", "Chiffrer par\ncertificat", self.chiffrer_certificat, 1), ("nouveau", "Mon\ncertificat", self.mon_certificat, 0)]),
+            ("Outils", [("modele", "Modèles", self.creer_modele, 0), ("scanner", "Numériser", self.numeriser, 0), ("comparer", "Comparer", self.comparer, 0), ("recu", "Reçus", self.recus, 0), S,
+                        ("ocr", "OCR", A("ocr"), 1), ("tableau", "Extraire des\ndonnées", lambda: self.lot("donnees"), 0), ("compresser", "Compresser", [(n + "…", lambda n=n: self.compresser(n)) for n in m.NIVEAUX], 1)]),
+            ("Par lot", [(travail.ACTIONS[k][1], t, (lambda k=k: self.lot(k)), 0) for k, t in (("convertir", "Convertir"), ("creer", "Créer"), ("ocr", "OCR"), ("compresser", "Compresser"), ("imprimer", "Imprimer"), ("securiser", "Sécuriser"),
+                         ("diviser", "Diviser"), ("signature", "Signer"), ("bates", "Bates"), ("entete", "En-tête"), ("vierges", "Pages\nvierges"), ("traduire", "Traduire"), ("fond", "Arrière-plan"), ("filigrane", "Filigrane"),
+                         ("donnees", "Données"), ("recadrer", "Recadrer"), ("renommer", "Renommer"))]),
+            ("IA", [("etincelle", "Claude", ia("claude"), 1), ("bulle", "ChatGPT", ia("chatgpt"), 1), S, ("coller", "Réponse\nen PDF", self.creer_presse_papiers, 0)]),
         ]
         for nom, boutons in plan:
             self.menus.addTab(nom)
@@ -955,7 +984,7 @@ class Fenetre(QMainWindow):
                     self.besoin_doc.append(tb)
                 h.addWidget(tb)
             if nom == "IA":
-                l = QLabel("Choisis une action : le texte du PDF est copié et le site s'ouvre.\nIl te reste à coller avec Ctrl+V. Rien n'est envoyé avant.", objectName="aide")
+                l = QLabel("Choisis une action : le texte du PDF est copié et le site s'ouvre.\nColle avec Ctrl+V. Ensuite, copie la réponse et clique sur « Réponse en PDF » pour en faire un document.", objectName="aide")
                 h.addSpacing(12)
                 h.addWidget(l)
             h.addStretch(1)
@@ -1026,9 +1055,10 @@ class Fenetre(QMainWindow):
         g = QGridLayout()
         g.setSpacing(12)
         cartes = [("editer", "Modifier le texte", lambda: self.ouvrir_puis(1, "editer")), ("organiser", "Organiser les pages", lambda: self.ouvrir_puis(3)),
-                  ("fusionner", "Fusionner des PDF", self.fusionner), ("signature", "Remplir et signer", lambda: self.ouvrir_puis(4)),
+                  ("fusionner", "Fusionner des PDF", self.fusionner), ("signature", "Remplir et signer", lambda: self.ouvrir_puis(5)),
                   ("surligner", "Commenter", lambda: self.ouvrir_puis(2, "surligner")), ("image", "Images en PDF", self.creer_images),
-                  ("cadenas", "Protéger", lambda: self.ouvrir_puis(5)), ("etincelle", "Résumer avec l'IA", lambda: self.ouvrir_puis(6))]
+                  ("word", "Convertir", lambda: self.ouvrir_puis(4)), ("modele", "CV, lettres, factures", self.creer_modele),
+                  ("ocr", "Lire un scan (OCR)", lambda: self.ouvrir_puis(4) and self.action_doc("ocr")), ("lot", "Traiter par lot", self.lot), ("etincelle", "Résumer avec l'IA", lambda: self.ouvrir_puis(9))]
         for i, (ic, t, fn) in enumerate(cartes):
             b = QPushButton(icone(ic, ACCENT), "  " + t, objectName="carte")
             b.setIconSize(QSize(28, 28))
@@ -1154,13 +1184,13 @@ class Fenetre(QMainWindow):
 
     # ------------------------------------------------------------ messages
     def alerte(self, t, detail=""):
-        b = QMessageBox(QMessageBox.Warning, NOM, t, QMessageBox.Ok, self)
+        b = QMessageBox(QMessageBox.Warning, NOM, t, QMessageBox.Ok, QApplication.activeModalWidget() or self)
         if detail:
             b.setInformativeText(f"Détail : {detail[:300]}")
         b.exec()
 
     def confirmer(self, titre, t, ok):
-        b = QMessageBox(QMessageBox.Question, NOM, titre, parent=self)
+        b = QMessageBox(QMessageBox.Question, NOM, titre, parent=QApplication.activeModalWidget() or self)
         b.setInformativeText(t)
         oui = b.addButton(ok, QMessageBox.AcceptRole)
         b.addButton("Annuler", QMessageBox.RejectRole)
@@ -1194,7 +1224,7 @@ class Fenetre(QMainWindow):
         return d if d and os.path.isdir(d) else QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
 
     def choisir_fichiers(self, filtre):
-        f, _ = QFileDialog.getOpenFileNames(self, "Choisir", self.dossier(), filtre)
+        f, _ = QFileDialog.getOpenFileNames(QApplication.activeModalWidget() or self, "Choisir", self.dossier(), filtre)
         if f:
             self.reg.setValue("dossier", os.path.dirname(f[0]))
         return f
@@ -1231,6 +1261,17 @@ class Fenetre(QMainWindow):
     def lire(self, chemin):
         """Ouvre un fichier en demandant le mot de passe au besoin. None si abandon ou échec."""
         nom, mdp, raison = os.path.basename(chemin), None, "ce PDF demande un mot de passe."
+        try:
+            with open(chemin, "rb") as f:
+                chiffre = f.read()
+            if b"Adobe.PubSec" in chiffre:
+                b = self.ouvrir_chiffre(chemin)
+                return m.Document(b) if b else None
+        except m.Refus as x:
+            self.alerte(str(x))
+            return None
+        except OSError:
+            pass
         while True:
             try:
                 with Attente():
@@ -1263,9 +1304,12 @@ class Fenetre(QMainWindow):
             self.menus.setCurrentIndex(menu)
             if outil:
                 self.mettre_outil(outil)
+            return True
 
     def ouvrir_fichier(self, chemin):
         chemin = os.path.abspath(chemin)
+        if chemin.lower().endswith(convertir.BUREAU + convertir.AUTRES):
+            return self.creer_fichiers([chemin])
         for o in self.onglets():
             if o.d.chemin and os.path.normcase(o.d.chemin) == os.path.normcase(chemin):
                 self.pile.setCurrentIndex(1)
@@ -1613,6 +1657,18 @@ class Fenetre(QMainWindow):
             self.mettre_outil("main")
             self.o.vue.deposer(*r, largeur=240)
 
+    def fichier_signature(self):
+        """Pour les lots : renvoie le chemin d'une image de signature."""
+        b = BoiteSignature(self)
+        if not b.exec():
+            return None
+        c = os.path.join(donnees_dir(), "signature-lot.png")
+        b.image.save(c)
+        return c
+
+    def attente(self):
+        return Attente()
+
     def signer(self):
         b = BoiteSignature(self)
         if b.exec():
@@ -1661,6 +1717,7 @@ class Fenetre(QMainWindow):
     SITES = {"claude": ("Claude", "https://claude.ai/new"), "chatgpt": ("ChatGPT", "https://chatgpt.com/")}
     DEMANDES = {"resume": "Résume ce document en français, avec les points importants d'abord.",
                 "corriger": "Corrige l'orthographe, la grammaire et la ponctuation de ce texte sans changer le sens. Donne le texte corrigé, puis la liste des corrections.",
+                "detecter": "Dis-moi si ce texte semble écrit par une IA ou par une personne. Donne les indices dans les deux sens, passages à l'appui, et rappelle que ce type d'estimation n'est jamais une preuve.",
                 "expliquer": "Explique-moi ce document simplement, et dis-moi ce que je dois faire s'il y a des démarches ou des dates limites."}
 
     def ia(self, site, quoi):
@@ -1708,13 +1765,13 @@ def imprimer_pages(doc, pr, pages):
         p.end()
 
 
-def noter_erreur():
+def noter_erreur(texte=None):
     try:
         c = os.path.join(donnees_dir(), "erreurs.txt")
         if os.path.exists(c) and os.path.getsize(c) > 500_000:
             os.remove(c)
         with open(c, "a", encoding="utf-8") as f:
-            f.write(time.strftime("%d/%m/%Y %H:%M:%S ") + VERSION + "\n" + traceback.format_exc() + "\n")
+            f.write(time.strftime("%d/%m/%Y %H:%M:%S ") + VERSION + "\n" + (texte or traceback.format_exc()) + "\n")
     except Exception:
         pass
 
