@@ -2,10 +2,10 @@
 from collections import OrderedDict
 
 import pymupdf as mu
-from PySide6.QtCore import QMimeData, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QMimeData, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QDrag, QFont, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QGraphicsItem, QGraphicsObject, QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene,
-                               QGraphicsView, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit)
+                               QGraphicsView, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPinchGesture, QPlainTextEdit)
 
 import moteur as m
 from themes import C
@@ -153,6 +153,8 @@ class Vue(QGraphicsView):
         self.minuteur = QTimer(self, singleShot=True, interval=140, timeout=self._net)
         self.flou = False
         self.outil = "main"
+        self._prise = None
+        self.viewport().grabGesture(Qt.PinchGesture)
         self.debut = self.apercu = self.editeur = self.flottant = None
         self.traits, self.survols, self.trouves = [], [], []
         self.selection = ""
@@ -279,16 +281,52 @@ class Vue(QGraphicsView):
             self.courante = n
             self.page_changee.emit(n)
 
+    def zoomer_sur(self, facteur, pos):
+        """Zoome en gardant sous la souris (ou entre les doigts) le même endroit de la page."""
+        pos = pos.toPoint() if isinstance(pos, QPointF) else pos
+        s = self.mapToScene(pos)
+        self.mettre_zoom(self.zoom * facteur)
+        d = self.mapFromScene(s) - pos
+        self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() + d.x())
+        self.verticalScrollBar().setValue(self.verticalScrollBar().value() + d.y())
+
+    def viewportEvent(self, e):
+        # écran tactile : écarter ou pincer deux doigts
+        if e.type() == QEvent.Gesture:
+            g = e.gesture(Qt.PinchGesture)
+            if g is not None:
+                if g.state() == Qt.GestureStarted:
+                    self._prise = self.debut = None
+                    self.effacer_apercu()
+                if g.changeFlags() & QPinchGesture.ScaleFactorChanged and g.scaleFactor() > 0:
+                    self.zoomer_sur(g.scaleFactor(), self.viewport().mapFromGlobal(g.centerPoint()))
+                if g.changeFlags() & QPinchGesture.CenterPointChanged:
+                    self._pousser(g.centerPoint() - g.lastCenterPoint())
+                e.accept(g)
+                return True
+        return super().viewportEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        """Avec la main : double-clic pour agrandir à cet endroit, encore pour revenir à la page entière."""
+        if self.outil != "deplacer" or e.button() != Qt.LeftButton or self._dans_editeur(e.position()) or self.editeur is not None:
+            return super().mouseDoubleClickEvent(e)
+        n, p = self.lieu(e.position())
+        if n is not None and any(c["rect"].contains((p.x(), p.y())) for c in self.o.champs(n)):
+            return
+        if self.ajuste:
+            self.zoomer_sur(2, e.position())
+        else:
+            self.ajuster("largeur")
+
     def wheelEvent(self, e):
         if e.modifiers() & Qt.ControlModifier:
-            self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
-            self.mettre_zoom(self.zoom * (1.15 if e.angleDelta().y() > 0 else 1 / 1.15))
-            self.setTransformationAnchor(QGraphicsView.AnchorViewCenter)
+            # un cran de molette = 15 % ; un pavé tactile envoie de tout petits crans
+            self.zoomer_sur(1.15 ** (max(-240, min(240, e.angleDelta().y())) / 120), e.position())
         else:
             super().wheelEvent(e)
 
     # ------------------------------------------------------------ outils
-    CURSEURS = {"main": Qt.ArrowCursor, "editer": Qt.IBeamCursor, "texte": Qt.IBeamCursor}
+    CURSEURS = {"deplacer": Qt.OpenHandCursor, "main": Qt.ArrowCursor, "editer": Qt.IBeamCursor, "texte": Qt.IBeamCursor}
 
     def choisir_outil(self, outil):
         self.valider()
@@ -353,7 +391,10 @@ class Vue(QGraphicsView):
             return
         o = self.outil
         try:
-            if o == "main":
+            if o == "deplacer":      # la main : glisser déplace la page, un simple clic agit au relâchement
+                self._prise = (e.position(), e.position(), n, p)
+                self.viewport().setCursor(Qt.ClosedHandCursor)
+            elif o == "main":
                 if self._champ(n, p) or self._annot(n, p, e.globalPosition().toPoint()):
                     return
                 self.debut = (n, p)
@@ -376,13 +417,25 @@ class Vue(QGraphicsView):
         except m.Refus as x:
             self.f.alerte(str(x))
 
+    def _pousser(self, d):
+        """Déplace la page de d, en gardant les fractions de pixel pour rester collé à la souris."""
+        d = d + getattr(self, "_reste", QPointF())
+        x, y = round(d.x()), round(d.y())
+        self._reste = QPointF(d.x() - x, d.y() - y)
+        self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - x)
+        self.verticalScrollBar().setValue(self.verticalScrollBar().value() - y)
+
     def mouseMoveEvent(self, e):
         if e.buttons() & Qt.MiddleButton and getattr(self, "_main", None):
             d = e.position() - self._main
             self._main = e.position()
-            self.horizontalScrollBar().setValue(int(self.horizontalScrollBar().value() - d.x()))
-            self.verticalScrollBar().setValue(int(self.verticalScrollBar().value() - d.y()))
-            return
+            return self._pousser(d)
+        if self._prise and e.buttons() & Qt.LeftButton:
+            depart, avant, n, p = self._prise
+            if n is not None and (e.position() - depart).manhattanLength() < 5:
+                return
+            self._prise = (depart, e.position(), None, None)      # n = None : on déplace, ce n'est plus un clic
+            return self._pousser(e.position() - avant)
         if self.debut is None:
             super().mouseMoveEvent(e)
             if not e.buttons():
@@ -433,8 +486,17 @@ class Vue(QGraphicsView):
         self.fin = b
 
     def mouseReleaseEvent(self, e):
-        self._main = None
+        self._main, self._reste = None, QPointF()
         super().mouseReleaseEvent(e)
+        if self._prise:
+            (_, _, n, p), self._prise = self._prise, None
+            self.viewport().setCursor(Qt.OpenHandCursor)
+            if n is not None:
+                try:
+                    self._champ(n, p) or self._annot(n, p, e.globalPosition().toPoint())
+                except m.Refus as x:
+                    self.f.alerte(str(x))
+            return
         if self.debut is None:
             return
         (n, a), b = self.debut, getattr(self, "fin", None)
@@ -520,7 +582,7 @@ class Vue(QGraphicsView):
 
     def _survol(self, pos):
         self._effacer(self.survols)
-        if self.editeur is not None or self.outil not in ("editer", "main") and not self.outil.startswith("f_"):
+        if self.editeur is not None or self.outil not in ("editer", "main", "deplacer") and not self.outil.startswith("f_"):
             return
         n, p = self.lieu(pos)
         if n is None:
@@ -539,7 +601,7 @@ class Vue(QGraphicsView):
             for c in self.o.champs(n):
                 self.survols.append(self._rect_item(n, c["rect"], "none", QColor(31, 78, 158, 35)))
                 sur |= c["rect"].contains((p.x(), p.y()))
-            self.viewport().setCursor(Qt.PointingHandCursor if sur else Qt.ArrowCursor if self.outil == "main" else Qt.CrossCursor)
+            self.viewport().setCursor(Qt.PointingHandCursor if sur else self.CURSEURS.get(self.outil, Qt.CrossCursor))
 
     # -- modifier l'existant
     def _editer(self, n, p, glob):
@@ -738,7 +800,7 @@ class Vue(QGraphicsView):
         if e.key() == Qt.Key_Escape:
             self.abandonner()
             self.effacer_apercu()
-            self.f.mettre_outil("main")
+            self.f.reposer()
             return
         if self.flottant is not None and e.key() in (Qt.Key_Return, Qt.Key_Enter):
             return self.valider()

@@ -24,7 +24,7 @@ from actions2 import Actions2
 from icones import ACCENT, icone, logo
 from vue import Vignettes, Vue, image_page
 
-NOM, VERSION = "PDF VIP", "2.1"
+NOM, VERSION = "PDF VIP", "2.2"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
@@ -272,12 +272,13 @@ class Onglet(QWidget):
 # ==================================================================== panneau de droite
 class Panneau(QScrollArea):
     COULEURS = ["#000000", "#1F4E9E", "#C62828", "#1E8E4E", "#E67E22", "#7B3FA0", "#FFD400", "#7CE07C", "#7FD3F7", "#FF9EC4", "#808080", "#FFFFFF"]
-    TITRES = {"main": "Lecture", "editer": "Modifier", "texte": "Ajouter du texte", "surligner": "Surligner", "souligner": "Souligner",
+    TITRES = {"deplacer": "Lecture", "main": "Sélection", "editer": "Modifier", "texte": "Ajouter du texte", "surligner": "Surligner", "souligner": "Souligner",
               "barrer": "Barrer", "note": "Note", "encre": "Crayon", "rectangle": "Rectangle", "ellipse": "Ellipse", "trait": "Trait",
               "fleche": "Flèche", "zone": "Zone de texte", "recadrer": "Recadrer", "caviarder": "Caviarder", "coche": "Coche",
               "croix": "Croix", "date": "Date du jour", "f_texte": "Champ de texte", "f_multi": "Champ de plusieurs lignes", "f_case": "Case à cocher",
               "f_liste": "Liste de choix", "f_signature": "Zone à signer"}
-    AIDES = {"main": "Clique sur un champ de formulaire pour le remplir. Glisse sur le texte pour le sélectionner, puis Ctrl+C.",
+    AIDES = {"deplacer": "Glisse avec la souris pour déplacer la page. Double-clic ou Ctrl + molette pour zoomer, ou deux doigts sur un écran tactile. Clique sur un champ de formulaire pour le remplir. Pour copier du texte, choisis « Sélection ».",
+             "main": "Glisse sur le texte pour le sélectionner, puis Ctrl+C. Clique sur un champ de formulaire pour le remplir.",
              "editer": "Clique sur une ligne de texte pour la corriger, ou sur une image pour la remplacer. Entrée pour valider, Échap pour annuler. La barre bleue déplace le texte.",
              "texte": "Clique où tu veux écrire. Entrée pour valider.",
              "surligner": "Glisse sur le texte.", "souligner": "Glisse sur le texte.", "barrer": "Glisse sur le texte.",
@@ -431,7 +432,7 @@ class Panneau(QScrollArea):
         self.outil = outil
         self.titre.setText(self.TITRES.get(outil, ""))
         self.aide.setText(self.AIDES.get(outil, ""))
-        self.s_couleur.setVisible(outil not in ("main", "recadrer", "caviarder") and not outil.startswith("f_"))
+        self.s_couleur.setVisible(outil not in ("deplacer", "main", "recadrer", "caviarder") and not outil.startswith("f_"))
         self.s_texte.setVisible(outil in ("editer", "texte", "date", "zone", "coche", "croix"))
         self.s_trait.setVisible(outil in ("encre", "rectangle", "ellipse", "trait", "fleche"))
         self.s_crop.setVisible(outil == "recadrer")
@@ -931,13 +932,13 @@ class Fenetre(QMainWindow, Actions2):
                                                    ("Avec le scanner…", self.numeriser), ("Avec le texte copié", self.creer_presse_papiers), ("Page vierge", self.creer_vierge)], 0),
                          ("fusionner", "Fusionner", self.fusionner, 0), S, ("enregistrer", "Enregistrer", self.enregistrer, 1),
                          ("enregistrersous", "Enregistrer\nsous", self.enregistrer_sous, 1), ("compresser", "Compresser", [(n + "…", lambda n=n: self.compresser(n)) for n in m.NIVEAUX], 1),
-                         ("imprimer", "Imprimer", self.imprimer, 1), S, ("curseur", "Sélection", "main", 1), ("editer", "Modifier", "editer", 1),
+                         ("imprimer", "Imprimer", self.imprimer, 1), S, ("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), ("editer", "Modifier", "editer", 1),
                          ("signature", "Signer", self.signer, 1)]),
-            ("Modifier", [("curseur", "Sélection", "main", 1), ("editer", "Texte et\nimages", "editer", 1), ("texte", "Ajouter\ndu texte", "texte", 1),
+            ("Modifier", [("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), ("editer", "Texte et\nimages", "editer", 1), ("texte", "Ajouter\ndu texte", "texte", 1),
                           ("image", "Ajouter\nune image", self.ajouter_image, 1), S, ("entete", "En-tête et\npied de page", A("entete"), 1), ("filigrane", "Filigrane", A("filigrane"), 1),
                           ("fond", "Arrière-plan", A("fond"), 1), ("bates", "Numéroter\n(Bates)", A("bates"), 1), S, ("recadrer", "Recadrer", "recadrer", 1),
                           ("tournerg", "Tourner\nà gauche", lambda: self.tourner(-90), 1), ("tournerd", "Tourner\nà droite", lambda: self.tourner(90), 1)]),
-            ("Commenter", [("curseur", "Sélection", "main", 1), S, ("surligner", "Surligner", "surligner", 1), ("souligner", "Souligner", "souligner", 1),
+            ("Commenter", [("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), S, ("surligner", "Surligner", "surligner", 1), ("souligner", "Souligner", "souligner", 1),
                            ("barrer", "Barrer", "barrer", 1), S, ("note", "Note", "note", 1), ("zone", "Zone de texte", "zone", 1), S, ("encre", "Crayon", "encre", 1),
                            ("rectangle", "Rectangle", "rectangle", 1), ("ellipse", "Ellipse", "ellipse", 1), ("trait", "Trait", "trait", 1), ("fleche", "Flèche", "fleche", 1)]),
             ("Pages", [("tournerg", "Tourner\nà gauche", lambda: self.tourner(-90), 1), ("tournerd", "Tourner\nà droite", lambda: self.tourner(90), 1), S,
@@ -948,7 +949,7 @@ class Fenetre(QMainWindow, Actions2):
                            ("image", "Images", [("Images PNG…", X("png")), ("Images JPEG…", X("jpg"))], 1),
                            ("livre", "Autres\nformats", [("Livre numérique EPUB…", X("epub")), ("Page web HTML…", X("html")), ("Texte enrichi RTF…", X("rtf")), ("Texte simple…", X("txt")), ("Pour Pages d'Apple (fichier Word)…", X("docx"))], 1), S,
                            ("ocr", "OCR", A("ocr"), 1), S, ("nouveau", "Vers PDF", self.creer_fichiers, 0), ("lot", "Par lot", lambda: self.lot("convertir"), 0)]),
-            ("Remplir et signer", [("curseur", "Remplir les\nchamps", "main", 1), ("texte", "Texte", "texte", 1), ("coche", "Coche", "coche", 1), ("croix", "Croix", "croix", 1),
+            ("Remplir et signer", [("main", "Main", "deplacer", 1), ("curseur", "Remplir les\nchamps", "main", 1), ("texte", "Texte", "texte", 1), ("coche", "Coche", "coche", 1), ("croix", "Croix", "croix", 1),
                                    ("date", "Date", "date", 1), S, ("signature", "Signature", self.signer, 1), ("envoyer", "Demander une\nsignature", self.demander_signature, 1), S,
                                    ("champ", "Champ\nde texte", "f_texte", 1), ("champmulti", "Plusieurs\nlignes", "f_multi", 1), ("champcase", "Case à\ncocher", "f_case", 1), ("champliste", "Liste", "f_liste", 1),
                                    ("signature", "Zone à\nsigner", "f_signature", 1), S, ("aplatir", "Figer le\nformulaire", self.figer, 1)]),
@@ -1203,15 +1204,25 @@ class Fenetre(QMainWindow, Actions2):
             if grille and not self.o.pile.currentIndex():
                 self.o.grille.setCurrentRow(self.o.vue.courante)
             self.o.pile.setCurrentIndex(int(grille))
-            self.mettre_outil("editer" if self.menus.tabText(i) == "Modifier" else "main")
+            self.mettre_outil("editer" if self.menus.tabText(i) == "Modifier" else self.repos)
+
+    @property
+    def repos(self):
+        """Outil hors édition : la main ou la sélection, selon le dernier choisi."""
+        return "main" if self.reg.value("repos", "") == "main" else "deplacer"
+
+    def reposer(self):
+        self.mettre_outil(self.repos)
 
     def mettre_outil(self, outil):
+        if outil in ("main", "deplacer") and outil != self.repos:
+            self.reg.setValue("repos", outil)
         for k, bs in self.outils.items():
             for b in bs:
                 b.setChecked(k == outil)
         if not self.o:
             return
-        if outil != "main" and self.o.pile.currentIndex():
+        if outil not in ("main", "deplacer") and self.o.pile.currentIndex():
             self.o.pile.setCurrentIndex(0)
         if self.o.vue.outil != outil or self.panneau.outil != outil:
             self.o.vue.choisir_outil(outil)
@@ -1692,7 +1703,7 @@ class Fenetre(QMainWindow, Actions2):
         r = self.choisir_image()
         if r:
             self._vers_page()
-            self.mettre_outil("main")
+            self.reposer()
             self.o.vue.deposer(*r, largeur=240)
 
     def fichier_signature(self):
@@ -1711,7 +1722,7 @@ class Fenetre(QMainWindow, Actions2):
         b = BoiteSignature(self)
         if b.exec():
             self._vers_page()
-            self.mettre_outil("main")
+            self.reposer()
             self.o.vue.deposer(b.image, png(b.image), largeur=170)
 
     def figer(self):

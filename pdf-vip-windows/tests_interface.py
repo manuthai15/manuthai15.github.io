@@ -56,6 +56,36 @@ def parcours(dire):
         except Exception:
             ko += 1; dire("KO ", nom, traceback.format_exc()); f.grab().save(os.path.join(SORTIE, "ko.png"))
 
+    def main():
+        f.menus.setCurrentIndex(0); assert v.outil == "deplacer", v.outil
+        v.aller(0); v.mettre_zoom(3.0); att(200); V, H = v.verticalScrollBar(), v.horizontalScrollBar()
+        V.setValue(300); H.setValue((H.minimum() + H.maximum()) // 2 - 60); att(); y0, x0 = V.value(), H.value(); vp = v.viewport(); a, b = QPoint(500, 400), QPoint(380, 250)
+        photo("0-main")
+        QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, a)
+        assert vp.cursor().shape() == Qt.ClosedHandCursor
+        for k in range(1, 11): QTest.mouseMove(vp, a + (b - a) * k / 10); att(10)
+        QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, b); att()
+        assert abs(V.value() - y0 - 150) <= 1 and abs(H.value() - x0 - 120) <= 1, (y0, V.value(), x0, H.value(), H.maximum())
+        assert vp.cursor().shape() == Qt.OpenHandCursor and not v.selection and v.editeur is None
+        f.mettre_outil("encre"); f.reposer(); assert v.outil == "deplacer"
+        f.mettre_outil("main"); f.menus.setCurrentIndex(1); f.menus.setCurrentIndex(0); assert v.outil == "main"      # le choix est retenu
+        v.ajuster("largeur"); att(200); glisse(0, (75, 143), (250, 143)); assert v.selection
+        f.mettre_outil("deplacer"); assert not v.selection
+    essai("main", main)
+
+    def zoom_main():
+        f.mettre_outil("deplacer"); v.aller(0); v.ajuster("largeur"); att(200); vp = v.viewport(); z = v.zoom; q = QPoint(420, 330)
+        s0 = v.mapToScene(q); QTest.mouseDClick(vp, Qt.LeftButton, Qt.NoModifier, q); att()
+        s1 = v.mapToScene(q); assert abs(v.zoom / z - 2) < .01 and abs(s0.y() - s1.y()) < 2, (z, v.zoom, s0, s1)
+        QTest.mouseDClick(vp, Qt.LeftButton, Qt.NoModifier, q); att(); assert abs(v.zoom / z - 1) < .02, (z, v.zoom)
+        d = QTest.createTouchDevice(); z = v.zoom; t = lambda: QTest.touchEvent(vp, d)
+        t().press(0, QPoint(400, 300), vp).press(1, QPoint(500, 300), vp).commit(); att(20)
+        for k in range(1, 11): t().move(0, QPoint(400 - 5 * k, 300), vp).move(1, QPoint(500 + 5 * k, 300), vp).commit(); att(20)
+        t().release(0, QPoint(350, 300), vp).release(1, QPoint(550, 300), vp).commit(); att()
+        dire("   pincement : zoom x", round(v.zoom / z, 2)); assert 1.6 < v.zoom / z < 2.2
+        v.ajuster("largeur"); f.menus.setCurrentIndex(0)
+    essai("zoom à la main", zoom_main)
+
     def modifier():
         f.menus.setCurrentIndex(1); assert v.outil == "editer"
         clic(0, 100, 127); assert v.editeur is not None
