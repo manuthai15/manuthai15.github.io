@@ -315,6 +315,7 @@ body.sub .nav{display:none}
 /* lecteur */
 #v-reader{background:var(--con);position:relative}
 .rdw{flex:1;overflow:auto;touch-action:pan-x pan-y;padding:14px 10px calc(150px + env(safe-area-inset-bottom,0px))}
+@media(hover:hover) and (pointer:fine){.rdw{cursor:grab}}.tire,.tire *{cursor:grabbing!important}
 .rdz{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .rdp{width:calc(100% * var(--z,1));display:flex;flex-direction:column;align-items:center;gap:12px}
 .rdp .pp{background:#fff;box-shadow:0 2px 10px #0003;width:100%;max-width:calc(900px * var(--z,1));position:relative}
@@ -433,7 +434,7 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v12</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v13</span></div>
     <div class="pcard hide" id="apkOld"><div><b>Appli Android à réinstaller</b><small>La page est à jour, mais pas l’appli elle-même. Dans Chrome, va sur manuthai15.github.io, touche « Installer Suite VIP (Android) » et ouvre le fichier le plus récent.</small></div></div>
     <div class="pcard hide" id="accCard"><div><b>Enregistrer dans tes fichiers</b><small id="accNow"></small></div><div class="col"><button class="btn2" id="accBtn">Autoriser</button></div></div>
     <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
@@ -850,6 +851,13 @@ function rdZoom(f,mx,my){const w=$('#rdw'),box=$('#rdPages');const z=Math.max(1,
  RD.z=z;box.style.setProperty('--z',z);$('#rdZv').textContent=Math.round(z*100)+' %';
  const N=a.getBoundingClientRect();w.scrollLeft+=N.left+fx*N.width-mx;w.scrollTop+=N.top+fy*N.height-my;
  pps.forEach(p=>{delete p.dataset.r;rdObs.unobserve(p);rdObs.observe(p)})}
+/* à la souris, sur PC : glisser déplace la page, Ctrl + molette et double-clic zooment */
+function sourisMain(w,ok){let g=null;w.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(e.button!==0&&e.button!==1)||(e.button===0&&!ok(e)))return;if(e.target===w&&(e.offsetX>w.clientWidth||e.offsetY>w.clientHeight))return;e.preventDefault();g={x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop};w.classList.add('tire');try{w.setPointerCapture(e.pointerId)}catch{}});
+ w.addEventListener('pointermove',e=>{if(g){w.scrollLeft=g.l+g.x-e.clientX;w.scrollTop=g.t+g.y-e.clientY}});for(const n of ['pointerup','pointercancel'])w.addEventListener(n,()=>{g=null;w.classList.remove('tire')})}
+sourisMain($('#rdw'),()=>true);sourisMain($('.pew'),e=>peMode==='edit'&&!e.target.closest('.sg,.edi'));
+$('#rdw').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();rdZoom(Math.exp(-Math.max(-60,Math.min(60,e.deltaY))/300),e.clientX,e.clientY)},{passive:false});
+$('.pew').addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();peZoom(e.deltaY<0?1.2:1/1.2)},{passive:false});
+$('#rdw').addEventListener('dblclick',e=>rdZoom(RD.z>1?1/RD.z:2,e.clientX,e.clientY));
 $('#rdZp').onclick=()=>rdZoom(1.5);$('#rdZm').onclick=()=>rdZoom(1/1.5);$('#rdZv').onclick=()=>rdZoom(1/RD.z);
 {const w=$('#rdw'),box=$('#rdPages');let P=null;const D=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  w.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const R=box.getBoundingClientRect();const t=e.touches;const mx=(t[0].clientX+t[1].clientX)/2,my=(t[0].clientY+t[1].clientY)/2;
@@ -1412,13 +1420,22 @@ function penPas(d){let i=penL.findIndex(l=>l[0]>=penW-.01);if(i<0)i=2;i=Math.max
 function penSvg(st,k){const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g'),m=new Map();
  for(let j=1;j<st.pts.length;j++){const w=Math.round((st.ws[j-1]+st.ws[j])*2)/4;m.set(w,(m.get(w)||'')+`M${st.pts[j-1].join(' ')}L${st.pts[j].join(' ')}`)}
  for(const [w,d] of m){const x=document.createElementNS(ns,'path');for(const [a,v] of [['d',d],['fill','none'],['stroke',st.c],['stroke-width',Math.max(.6,w*k)],['stroke-linecap','round'],['stroke-linejoin','round'],['vector-effect','non-scaling-stroke']])x.setAttribute(a,v);g.appendChild(x)}return g}
+/* formes : tracées d'un coin à l'autre, gardées comme des traits (donc gommables et enregistrées dans le PDF) */
+const FORMES=[['libre','À main levée','<path d="M4 15c3-9 6-9 7-3s4 6 9-4"/>'],['ligne','Ligne droite','<path d="M5 19L19 5"/>'],['fleche','Flèche','<path d="M5 19L19 5M10 5h9v9"/>'],['rect','Rectangle','<rect x="4" y="6" width="16" height="12"/>'],['rond','Cercle','<ellipse cx="12" cy="12" rx="8.5" ry="7"/>']];
+let forme='libre';
+function formePts(f,x0,y0,x,y,k){const dx=x-x0,dy=y-y0,l=Math.hypot(dx,dy);
+ if(f==='rect')return [[x0,y0],[x,y0],[x,y],[x0,y],[x0,y0]];
+ if(f==='rond')return Array.from({length:65},(_,i)=>{const t=i/64*2*Math.PI;return [x0+dx/2+Math.cos(t)*dx/2,y0+dy/2+Math.sin(t)*dy/2]});
+ if(Math.abs(dy)<l*.05)y=y0;if(Math.abs(dx)<l*.05)x=x0;if(f==='ligne')return [[x0,y0],[x,y]];
+ const a=Math.atan2(y-y0,x-x0),h=Math.min(l*.6,(9+penW*3)*k),p=d=>[x-h*Math.cos(a+d),y-h*Math.sin(a+d)];return [[x0,y0],[x,y],p(.45),[x,y],p(-.45)]}
 function penTrace(e){if(e.pointerType==='pen')try{localStorage.setItem('suitevip.stylet','1')}catch{}const p=PDF.pages[peI],R=peP.getBoundingClientRect(),k=R.width/peW,id=e.pointerId;penOn=true;peSel=null;try{peP.setPointerCapture(id)}catch{}
  const st={id:uid8(),k:'draw',pts:[],ws:[],w:penW,c:$('#peInk').value};
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none';peP.appendChild(sv);
- let lx=-9,ly=-9,lw=0,raf=0;const add=(ev,force)=>{const x=ev.clientX-R.left,y=ev.clientY-R.top;if(!force&&Math.hypot(x-lx,y-ly)<1.2)return;lx=x;ly=y;const pr=ev.pointerType==='pen'&&ev.pressure>0?ev.pressure:.5;const w=penW*(.45+pr*1.1);lw=lw?lw*.6+w*.4:w;st.pts.push([+(x/R.width).toFixed(5),+(y/R.height).toFixed(5)]);st.ws.push(+lw.toFixed(2))};
+ let lx=-9,ly=-9,lw=0,raf=0;const F=forme,x0=e.clientX-R.left,y0=e.clientY-R.top;let loin=0;const add=(ev,force)=>{const x=ev.clientX-R.left,y=ev.clientY-R.top;if(F!=='libre'){loin=Math.hypot(x-x0,y-y0);const q=formePts(F,x0,y0,x,y,k);st.pts=q.map(c=>[+(c[0]/R.width).toFixed(5),+(c[1]/R.height).toFixed(5)]);st.ws=q.map(()=>penW);return}if(!force&&Math.hypot(x-lx,y-ly)<1.2)return;lx=x;ly=y;const pr=ev.pointerType==='pen'&&ev.pressure>0?ev.pressure:.5;const w=penW*(.45+pr*1.1);lw=lw?lw*.6+w*.4:w;st.pts.push([+(x/R.width).toFixed(5),+(y/R.height).toFixed(5)]);st.ws.push(+lw.toFixed(2))};
  const dess=()=>{raf=0;sv.replaceChildren(penSvg(st,k))};
  const mv=ev=>{if(ev.pointerId!==id)return;const l=ev.getCoalescedEvents?.()||[];(l.length?l:[ev]).forEach(q=>add(q));if(!raf)raf=requestAnimationFrame(dess)};
  const fin=ev=>{if(ev.pointerId!==id)return;for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.removeEventListener(n,f);cancelAnimationFrame(raf);setTimeout(()=>penOn=false,60);
+  if(F!=='libre'&&loin<8){sv.remove();toast('Glisse pour tracer la forme');return}
   if(st.pts.length<2){st.pts.push([st.pts[0][0]+.0005,st.pts[0][1]+.0005]);st.ws.push(st.ws[0])}p.items.push(st);peItems()};
  add(e,true);for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.addEventListener(n,f)}
 /* ---------- gomme : efface seulement l'endroit frotté, sur les traits au stylet et les dessins.
@@ -1455,8 +1472,9 @@ function penBar(){const g=peMode==='gomme',on=g||peMode==='pen'||peMode==='draw'
  const c=$('#peInk').value.toLowerCase(),b=(cls,at,pr,lab,inn)=>`<button class="${cls}" ${at} aria-pressed="${pr}" aria-label="${lab}" title="${lab}">${inn}</button>`;
  $('#penB').innerHTML='<div>'+b('o','data-o="ecrire"',!g,'Écrire',penDer==='pen'?'🖊 Écrire':'✏ Dessiner')+b('o','data-o="gomme"',g,'Gomme','🧽 Gomme')+b('o','data-o="annuler"',false,'Annuler','↶ Annuler')+'</div><div>'
   +(g?gomL.map((l,i)=>b('e g',`data-e="${i}"`,i===gomI,'Gomme '+l[1],`<i style="width:${10+i*7}px;height:${10+i*7}px"></i>`)):penL.map((l,i)=>b('e',`data-e="${i}"`,Math.abs(l[0]-penW)<.01,'Trait '+l[1],`<i style="width:${3+i*3.6}px;height:${3+i*3.6}px"></i>`))).join('')+'</div>'
-  +('<div'+(g?' style="visibility:hidden"':'')+'>'+ENC.map(e=>b('c',`data-c="${e[0]}" style="background:${e[0]}"`,e[0]===c,e[1],'')).join('')+`<label class="cx${ENC.some(e=>e[0]===c)?'':' on'}" title="Autre couleur"><input type="color" aria-label="Autre couleur" value="${c}"></label></div>`)}
-$('#penB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {o,e:n,c}=b.dataset;
+  +('<div'+(g?' style="visibility:hidden"':'')+'>'+ENC.map(e=>b('c',`data-c="${e[0]}" style="background:${e[0]}"`,e[0]===c,e[1],'')).join('')+`<label class="cx${ENC.some(e=>e[0]===c)?'':' on'}" title="Autre couleur"><input type="color" aria-label="Autre couleur" value="${c}"></label></div>`)
+  +'<div'+(g?' style="visibility:hidden"':'')+'>'+FORMES.map(f=>b('e',`data-f="${f[0]}"`,f[0]===forme,f[1],`<svg viewBox="0 0 24 24" width="26" height="26">${f[2]}</svg>`)).join('')+'</div>'}
+$('#penB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {o,e:n,c,f:fo}=b.dataset;if(fo){forme=fo;penBar();if(fo!=='libre')toast('Glisse d\u2019un coin à l\u2019autre pour tracer')}
  if(o==='ecrire')setPeMode(penDer);if(o==='gomme')setPeMode('gomme');if(o==='annuler')$('#peUndo').click();
  if(c)encre(c);if(n!==undefined){if(peMode==='gomme')gomI=+n;else{penW=penL[+n][0];try{localStorage.setItem('suitevip.trait',penW)}catch{}}penBar()}});
 $('#penB').addEventListener('change',e=>{if(e.target.type==='color')encre(e.target.value)});
@@ -1474,7 +1492,7 @@ $('.petb').addEventListener('click',async e=>{const b=e.target.closest('[data-m]
  if(m==='sig'&&(peMode==='sig'||!getSig())){const s=await sigPad();if(!s)return}
  if(m==='ini'&&(peMode==='ini'||!getIni())){const s=await sigPad('suitevip.ini');if(!s)return}
  peMode=m;peSeg=null;peSel=null;edMode();peItems();peP.style.touchAction=auDoigt()?'none':'';$$('.petb [data-m]').forEach(x=>x.classList.toggle('on',x===b));if(m==='pen')toast('Écris avec ton stylet. Ton doigt fait défiler et zoome.');else if(m==='gomme')toast('Frotte sur tes traits pour les effacer');else if(m==='draw')toast('Dessine avec le doigt ou le stylet');else if(m!=='edit')toast(m==='sig'||m==='ini'?'Touche la page pour placer ta signature (re-clique « Signature » pour la changer)':'Touche la page à l\u2019endroit voulu',3500)});
-peP.addEventListener('pointerdown',async e=>{if(e.target.closest('.edi'))return;if(peMode==='gomme'){if(e.pointerType==='pen')try{localStorage.setItem('suitevip.stylet','1')}catch{}if((e.pointerType==='touch'&&penVu())||e.button>0)return;e.preventDefault();if(!PDF.pages[peI].items.some(i=>i.k==='draw')){toast('Rien à gommer : la gomme efface tes traits au stylet et tes dessins');return}gomTrace(e);return}if(peMode==='pen'){if(e.pointerType==='touch'){if(!penOn)toast('Utilise ton stylet. Pour écrire au doigt, choisis « Dessin libre ».');return}if(e.button>0)return;e.preventDefault();penTrace(e);return}if(peMode==='edit'){const g=e.target.closest('.sg');if(g){e.preventDefault();document.activeElement?.blur?.();edOpen(g.dataset.key)}return}const R=peP.getBoundingClientRect();const itEl=e.target.closest('.it');const p=PDF.pages[peI];
+peP.addEventListener('pointerdown',async e=>{if(e.target.closest('.edi'))return;if(peMode==='gomme'){if(e.pointerType==='pen')try{localStorage.setItem('suitevip.stylet','1')}catch{}if((e.pointerType==='touch'&&penVu())||e.button>0)return;e.preventDefault();if(!PDF.pages[peI].items.some(i=>i.k==='draw')){toast('Rien à gommer : la gomme efface tes traits au stylet et tes dessins');return}gomTrace(e);return}if(peMode==='pen'){if(e.pointerType==='touch'){if(!penOn)toast('Utilise ton stylet. Pour écrire au doigt, choisis « Dessin libre ».');return}if(e.button>0)return;e.preventDefault();penTrace(e);return}if(peMode==='draw'&&forme!=='libre'){if(e.button>0)return;e.preventDefault();penTrace(e);return}if(peMode==='edit'){const g=e.target.closest('.sg');if(g){e.preventDefault();document.activeElement?.blur?.();edOpen(g.dataset.key)}return}const R=peP.getBoundingClientRect();const itEl=e.target.closest('.it');const p=PDF.pages[peI];
  if(itEl){e.preventDefault();peSel=itEl.dataset.id;$$('.it').forEach(x=>x.classList.toggle('on',x===itEl));const it=p.items.find(x=>x.id===peSel);const sx=e.clientX,sy=e.clientY,x0=it.x,y0=it.y;let moved=false;itEl.setPointerCapture(e.pointerId);
   const mv=ev=>{moved=true;it.x=Math.max(0,Math.min(.98,x0+(ev.clientX-sx)/R.width));it.y=Math.max(0,Math.min(.98,y0+(ev.clientY-sy)/R.height));itEl.style.left=it.x*100+'%';itEl.style.top=it.y*100+'%'};
   const up=()=>{itEl.removeEventListener('pointermove',mv);itEl.removeEventListener('pointerup',up)};itEl.addEventListener('pointermove',mv);itEl.addEventListener('pointerup',up);return}
