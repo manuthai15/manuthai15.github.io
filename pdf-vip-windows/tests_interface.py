@@ -78,20 +78,33 @@ def parcours(dire):
         s0 = v.mapToScene(q); QTest.mouseDClick(vp, Qt.LeftButton, Qt.NoModifier, q); att()
         s1 = v.mapToScene(q); assert abs(v.zoom / z - 2) < .01 and abs(s0.y() - s1.y()) < 2, (z, v.zoom, s0, s1)
         QTest.mouseDClick(vp, Qt.LeftButton, Qt.NoModifier, q); att(); assert abs(v.zoom / z - 1) < .02, (z, v.zoom)
-        d = QTest.createTouchDevice(); z = v.zoom; t = lambda: QTest.touchEvent(vp, d)
-        t().press(0, QPoint(400, 300), vp).press(1, QPoint(500, 300), vp).commit(); att(20)
-        for k in range(1, 11): t().move(0, QPoint(400 - 5 * k, 300), vp).move(1, QPoint(500 + 5 * k, 300), vp).commit(); att(20)
-        t().release(0, QPoint(350, 300), vp).release(1, QPoint(550, 300), vp).commit(); att()
+        from PySide6.QtCore import QEvent, QPointF
+        from PySide6.QtGui import QEventPoint, QTouchEvent
+        d = QTest.createTouchDevice(); recus = []; vrai = v._toucher
+        v._toucher = lambda e: (recus.append(e.type()), vrai(e))
+        E = QEventPoint.State; ETATS = {"p": (E.Pressed, QEvent.TouchBegin), "m": (E.Updated, QEvent.TouchUpdate), "r": (E.Released, QEvent.TouchEnd)}
+        def doigts(quoi, *pts):
+            """Doigts posés, déplacés ou levés. Si l'outil de test ne transmet rien (vu sur certains Windows de test), l'événement est remis directement à la page."""
+            nb = len(recus); t = QTest.touchEvent(vp, d)
+            for k, (x, y) in enumerate(pts): {"p": t.press, "m": t.move, "r": t.release}[quoi](k, QPoint(x, y), vp)
+            t.commit(); att(15)
+            if len(recus) == nb:
+                if quoi == "p": dire("   touches remises directement, fenêtre active :", f.isActiveWindow(), "sous le doigt :", ap.widgetAt(vp.mapToGlobal(QPoint(*pts[0]))))
+                etat, genre = ETATS[quoi]
+                ap.sendEvent(vp, QTouchEvent(genre, d, Qt.NoModifier, [QEventPoint(k, etat, QPointF(*q), QPointF(vp.mapToGlobal(QPoint(*q)))) for k, q in enumerate(pts)])); att(15)
+        z = v.zoom; doigts("p", (400, 300), (500, 300))
+        for k in range(1, 11): doigts("m", (400 - 5 * k, 300), (500 + 5 * k, 300))
+        doigts("r", (350, 300), (550, 300))
         dire("   pincement : zoom x", round(v.zoom / z, 2)); assert 1.8 < v.zoom / z < 2.2
         V = v.verticalScrollBar(); y0 = V.value()
-        t().press(0, QPoint(400, 400), vp).commit()
-        for k in range(1, 11): t().move(0, QPoint(400, 400 - 10 * k), vp).commit(); att(10)
-        t().release(0, QPoint(400, 300), vp).commit(); att()
+        doigts("p", (400, 400))
+        for k in range(1, 11): doigts("m", (400, 400 - 10 * k))
+        doigts("r", (400, 300))
         dire("   un doigt : défile de", V.value() - y0); assert abs(V.value() - y0 - 100) <= 2 and v._prise is None and v._doigts is None
         f.mettre_outil("rectangle"); nb = len(o.commentaires()); v.ajuster("largeur"); att(100)
-        t().press(0, QPoint(400, 300), vp).commit(); t().move(0, QPoint(430, 330), vp).commit(); t().move(0, QPoint(500, 380), vp).commit(); t().release(0, QPoint(500, 380), vp).commit(); att()
+        doigts("p", (400, 300)); doigts("m", (430, 330)); doigts("m", (500, 380)); doigts("r", (500, 380))
         assert len(o.commentaires()) == nb + 1; f.b_annuler.click(); att(); assert len(o.commentaires()) == nb
-        f.mettre_outil("deplacer")
+        f.mettre_outil("deplacer"); v._toucher = vrai
         v.ajuster("largeur"); f.menus.setCurrentIndex(0)
     essai("zoom à la main", zoom_main)
 

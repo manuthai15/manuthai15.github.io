@@ -301,14 +301,14 @@ class Vue(QGraphicsView):
 
     def _toucher(self, e):
         """Écran tactile : un doigt fait comme la souris, deux doigts zooment et déplacent la page."""
-        pts = [q for q in e.points() if q.state() != QEventPoint.State.Released]
+        pts = [self.viewport().mapFromGlobal(q.globalPosition()) for q in e.points() if q.state() != QEventPoint.State.Released]
         t = self._doigts            # None, ("attente", départ), ("souris", dernier) ou ("deux", écart, milieu)
         if e.type() == QEvent.TouchCancel:
             if t and t[0] == "souris":
                 self._comme_souris(QEvent.MouseButtonRelease, t[1])
             self._doigts = None
         elif len(pts) >= 2:
-            a, b = pts[0].position(), pts[1].position()
+            a, b = pts[0], pts[1]
             ecart, milieu = math.hypot(a.x() - b.x(), a.y() - b.y()), (a + b) / 2
             if t and t[0] == "deux":
                 if ecart > 10 and t[1] > 10:
@@ -320,7 +320,7 @@ class Vue(QGraphicsView):
                 self.effacer_apercu()
             self._doigts = ("deux", ecart, milieu)
         elif len(pts) == 1 and not (t and t[0] == "deux"):
-            q = pts[0].position()
+            q = pts[0]
             if t is None:
                 self._doigts = ("attente", q)
             elif t[0] == "souris" or (q - t[1]).manhattanLength() > 6:
