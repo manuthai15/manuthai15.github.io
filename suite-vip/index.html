@@ -329,6 +329,15 @@ body.sub .nav{display:none}
 .eds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none}
 .edi{position:absolute;z-index:4;margin:0;border:0;outline:2px solid #1a73e8;border-radius:3px;padding:0 4px;line-height:1.35;box-shadow:0 4px 16px #0005;touch-action:auto}
 .pew.ed{padding-bottom:65vh}
+.penb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px max(12px,env(safe-area-inset-left,0px));background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.penb.hide{display:none}.penb>div{display:flex;align-items:center;gap:4px}
+.penb button{border:2px solid transparent;background:none;color:var(--ink);border-radius:12px;height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.penb .o{padding:0 14px;font-weight:700;background:var(--soft)}.penb .o[aria-pressed=true]{background:var(--pri);color:#fff}
+.penb .e[aria-pressed=true]{border-color:var(--prit);background:var(--soft)}.penb .e i{display:block;border-radius:50%;background:currentColor}.penb .e.g i{background:none;border:2px solid currentColor}
+.penb .c,.penb .cx{width:40px;min-width:40px;height:40px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);position:relative;overflow:hidden;margin:0 3px;cursor:pointer}
+.penb .c[aria-pressed=true],.penb .cx.on{box-shadow:0 0 0 3px var(--prit)}
+.penb .cx{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}.penb .cx input{position:absolute;inset:-10px;width:70px;height:70px;opacity:0;cursor:pointer}
+.gom{position:absolute;border:2px solid #1a73e8;background:#fffc;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
 .rdbar button:hover{background:var(--soft)}.rdbar svg{width:22px;height:22px}
 /* restyle anciens écrans */
 .tb{background:var(--card);border-bottom:1px solid var(--line);padding:8px 10px;gap:6px}
@@ -424,7 +433,7 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v11</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v12</span></div>
     <div class="pcard hide" id="apkOld"><div><b>Appli Android à réinstaller</b><small>La page est à jour, mais pas l’appli elle-même. Dans Chrome, va sur manuthai15.github.io, touche « Installer Suite VIP (Android) » et ouvre le fichier le plus récent.</small></div></div>
     <div class="pcard hide" id="accCard"><div><b>Enregistrer dans tes fichiers</b><small id="accNow"></small></div><div class="col"><button class="btn2" id="accBtn">Autoriser</button></div></div>
     <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
@@ -601,9 +610,10 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <div id="pe" class="ov hide" role="dialog" aria-label="Remplir et signer">
   <div class="tb petb">
     <button id="peBack">← Terminé</button><b id="peN"></b><button id="pePrev">◀</button><button id="peNext">▶</button><span class="sep"></span>
-    <button data-m="edit">✎ Modifier le texte</button><button data-m="pen">🖊 Stylet</button><button data-m="text" class="on">Texte</button><button data-m="date">Date</button><button data-m="sig">Signature</button><button data-m="ini">Initiales</button><button data-m="stamp">Horodatage</button><button data-m="draw">Dessin libre</button><button data-m="img">Image</button><button data-m="link">Lien</button><button data-m="check">✓ Coche</button><button data-m="cross">✗ Croix</button><input type="file" id="peImg" accept="image/*" hidden><input type="color" id="peInk" value="#0b2a8a" title="Couleur de l'encre">
+    <button data-m="edit">✎ Modifier le texte</button><button data-m="pen">🖊 Stylet</button><button data-m="gomme" class="hide">🧽 Gomme</button><button data-m="text" class="on">Texte</button><button data-m="date">Date</button><button data-m="sig">Signature</button><button data-m="ini">Initiales</button><button data-m="stamp">Horodatage</button><button data-m="draw">Dessin libre</button><button data-m="img">Image</button><button data-m="link">Lien</button><button data-m="check">✓ Coche</button><button data-m="cross">✗ Croix</button><input type="file" id="peImg" accept="image/*" hidden><input type="color" id="peInk" value="#0b2a8a" title="Couleur de l'encre">
     <span class="sep"></span><button id="peUndo" title="Annuler">↶ Annuler</button><button id="peSm">A−</button><button id="peLg">A+</button><button id="peDel">Supprimer l'élément</button><button id="peSave" class="pri">Enregistrer</button>
   </div>
+  <div class="penb hide" id="penB" role="toolbar" aria-label="Options du stylet"></div>
   <p class="pehint" id="peHint">Zoome en écartant deux doigts, ou avec les boutons + et − en bas à droite. Choisis un outil puis touche la page à l'endroit voulu. Fais glisser un élément pour le déplacer, double-clique sur un texte pour le modifier.</p>
   <div class="pew"><div class="pep" id="pep"></div></div>
   <div class="pez" aria-label="Zoom"><button id="peZm" title="Dézoomer">−</button><span id="peZv">100 %</span><button id="peZp" title="Zoomer">+</button></div>
@@ -1317,7 +1327,7 @@ async function peZoom(f){if(peZbusy)return;const z=Math.max(1,Math.min(4,Math.ro
 
 /* zoom à deux doigts : au doigt, l'outil ne s'applique qu'au lâcher d'un appui simple (pas pendant un zoom ni un défilement) */
 let peTap=null,pePinch=null,peSynth=false,pePinchT=0;
-peP.addEventListener('pointerdown',e=>{if(peSynth||e.pointerType!=='touch'||peMode==='draw'||e.target.closest('.it,.edi'))return;
+peP.addEventListener('pointerdown',e=>{if(peSynth||e.pointerType!=='touch'||auDoigt()||e.target.closest('.edi')||(peMode!=='gomme'&&e.target.closest('.it')))return;
  e.stopImmediatePropagation();if(pePinch||Date.now()-pePinchT<400){peTap=null;return}peTap={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.target}},true);
 peP.addEventListener('pointermove',e=>{if(peTap&&e.pointerId===peTap.id&&Math.hypot(e.clientX-peTap.x,e.clientY-peTap.y)>12)peTap=null});
 peP.addEventListener('pointercancel',e=>{if(peTap&&e.pointerId===peTap.id)peTap=null});
@@ -1325,7 +1335,7 @@ peP.addEventListener('pointerup',e=>{if(!peTap||e.pointerId!==peTap.id)return;co
  peSynth=true;try{t.t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:t.x,clientY:t.y,pointerId:t.id,pointerType:'touch',isPrimary:true}))}finally{peSynth=false}});
 const peW8=$('.pew');
 const peDist=ts=>Math.hypot(ts[0].clientX-ts[1].clientX,ts[0].clientY-ts[1].clientY);
-peW8.addEventListener('touchstart',e=>{if(e.touches.length!==2||peMode==='draw')return;peTap=null;const R=peP.getBoundingClientRect();
+peW8.addEventListener('touchstart',e=>{if(e.touches.length!==2||auDoigt())return;peTap=null;const R=peP.getBoundingClientRect();
  const mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;
  pePinch={d:peDist(e.touches),f:1,ox:mx-R.left,oy:my-R.top};peP.style.transformOrigin=pePinch.ox+'px '+pePinch.oy+'px'},{passive:true});
 peW8.addEventListener('touchmove',e=>{if(!pePinch||e.touches.length<2)return;if(e.cancelable)e.preventDefault();
@@ -1397,12 +1407,12 @@ function edOpen(key){const p=PDF.pages[peI];peSeg=key;peSel=null;const g=edSeg()
    L'épaisseur du trait suit la pression. */
 let penOn=false,penW=(()=>{try{return +localStorage.getItem('suitevip.trait')||1.6}catch{return 1.6}})();
 const penL=[[.8,'très fin'],[1.2,'fin'],[1.6,'normal'],[2.4,'épais'],[3.6,'très épais'],[6,'marqueur']];
-function penPas(d){let i=penL.findIndex(l=>l[0]>=penW-.01);if(i<0)i=2;i=Math.max(0,Math.min(penL.length-1,i+d));penW=penL[i][0];try{localStorage.setItem('suitevip.trait',penW)}catch{}toast('Trait '+penL[i][1])}
+function penPas(d){let i=penL.findIndex(l=>l[0]>=penW-.01);if(i<0)i=2;i=Math.max(0,Math.min(penL.length-1,i+d));penW=penL[i][0];try{localStorage.setItem('suitevip.trait',penW)}catch{}toast('Trait '+penL[i][1]);penBar()}
 /* un tracé = quelques chemins regroupés par épaisseur */
 function penSvg(st,k){const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g'),m=new Map();
  for(let j=1;j<st.pts.length;j++){const w=Math.round((st.ws[j-1]+st.ws[j])*2)/4;m.set(w,(m.get(w)||'')+`M${st.pts[j-1].join(' ')}L${st.pts[j].join(' ')}`)}
  for(const [w,d] of m){const x=document.createElementNS(ns,'path');for(const [a,v] of [['d',d],['fill','none'],['stroke',st.c],['stroke-width',Math.max(.6,w*k)],['stroke-linecap','round'],['stroke-linejoin','round'],['vector-effect','non-scaling-stroke']])x.setAttribute(a,v);g.appendChild(x)}return g}
-function penTrace(e){const p=PDF.pages[peI],R=peP.getBoundingClientRect(),k=R.width/peW,id=e.pointerId;penOn=true;peSel=null;try{peP.setPointerCapture(id)}catch{}
+function penTrace(e){if(e.pointerType==='pen')try{localStorage.setItem('suitevip.stylet','1')}catch{}const p=PDF.pages[peI],R=peP.getBoundingClientRect(),k=R.width/peW,id=e.pointerId;penOn=true;peSel=null;try{peP.setPointerCapture(id)}catch{}
  const st={id:uid8(),k:'draw',pts:[],ws:[],w:penW,c:$('#peInk').value};
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none';peP.appendChild(sv);
  let lx=-9,ly=-9,lw=0,raf=0;const add=(ev,force)=>{const x=ev.clientX-R.left,y=ev.clientY-R.top;if(!force&&Math.hypot(x-lx,y-ly)<1.2)return;lx=x;ly=y;const pr=ev.pointerType==='pen'&&ev.pressure>0?ev.pressure:.5;const w=penW*(.45+pr*1.1);lw=lw?lw*.6+w*.4:w;st.pts.push([+(x/R.width).toFixed(5),+(y/R.height).toFixed(5)]);st.ws.push(+lw.toFixed(2))};
@@ -1411,12 +1421,49 @@ function penTrace(e){const p=PDF.pages[peI],R=peP.getBoundingClientRect(),k=R.wi
  const fin=ev=>{if(ev.pointerId!==id)return;for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.removeEventListener(n,f);cancelAnimationFrame(raf);setTimeout(()=>penOn=false,60);
   if(st.pts.length<2){st.pts.push([st.pts[0][0]+.0005,st.pts[0][1]+.0005]);st.ws.push(st.ws[0])}p.items.push(st);peItems()};
  add(e,true);for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.addEventListener(n,f)}
+/* ---------- gomme : efface seulement l'endroit frotté, sur les traits au stylet et les dessins.
+   Avec un stylet, le doigt continue de faire défiler ; sans stylet, on gomme au doigt. */
+const penVu=()=>{try{return localStorage.getItem('suitevip.stylet')==='1'}catch{return false}};
+const auDoigt=()=>peMode==='draw'||(peMode==='gomme'&&!penVu());
+const gomL=[[7,'petite'],[14,'moyenne'],[26,'grande'],[44,'très grande']];let gomI=1;
+const gomH=new WeakMap();
+function gomPas(d){gomI=Math.max(0,Math.min(gomL.length-1,gomI+d));toast('Gomme '+gomL[gomI][1]);penBar()}
+/* retire d'un tracé les points à moins de r de (x,y) ; renvoie null si rien n'est touché, sinon les morceaux restants */
+function gomCoupe(st,x,y,r,W,H){const P=st.pts,n=P.length,ws=st.ws;const px=i=>P[i][0]*W-x,py=i=>P[i][1]*H-y;let touche=false;
+ const r2=(r+(st.w||2)*W/peW/2)**2;for(let i=1;i<n&&!touche;i++){const ax=px(i-1),ay=py(i-1),dx=px(i)-ax,dy=py(i)-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;touche=(ax+t*dx)**2+(ay+t*dy)**2<r2}
+ if(!touche)return null;const out=[];let c=null;const pas=Math.max(1,Math.sqrt(r2)/4);
+ const pt=(a,b,w)=>{if((a*W-x)**2+(b*H-y)**2<r2){c=null;return}if(!c){c={pts:[],ws:[]};out.push(c)}c.pts.push([+a.toFixed(5),+b.toFixed(5)]);c.ws.push(w)};
+ pt(P[0][0],P[0][1],ws?.[0]);for(let i=1;i<n;i++){const [a,b]=P[i-1],[a2,b2]=P[i],m=Math.max(1,Math.ceil(Math.hypot((a2-a)*W,(b2-b)*H)/pas));for(let j=1;j<=m;j++){const t=j/m;pt(a+(a2-a)*t,b+(b2-b)*t,ws&&+(ws[i-1]+(ws[i]-ws[i-1])*t).toFixed(2))}}
+ return out.filter(o=>o.pts.length>1).map(o=>{const z={...st,id:uid8(),pts:o.pts};if(ws)z.ws=o.ws;return z})}
+function gomTrace(e){const p=PDF.pages[peI],R=peP.getBoundingClientRect(),id=e.pointerId,r=gomL[gomI][0],avant=p.items;let lx=e.clientX-R.left,ly=e.clientY-R.top,raf=0,change=false;penOn=true;peSel=null;try{peP.setPointerCapture(id)}catch{}
+ const rond=document.createElement('div');rond.className='gom';rond.style.width=rond.style.height=2*r+'px';peP.appendChild(rond);
+ const passe=(x,y)=>{rond.style.left=x+'px';rond.style.top=y+'px';let ch=false;const l=[];for(const it of p.items){const c=it.k==='draw'?gomCoupe(it,x,y,r,R.width,R.height):null;if(c){ch=true;l.push(...c)}else l.push(it)}if(ch){p.items=l;change=true;if(!raf)raf=requestAnimationFrame(()=>{raf=0;peItems()})}};
+ const va=(x,y)=>{const n=Math.max(1,Math.ceil(Math.hypot(x-lx,y-ly)/(r*.7)));for(let j=1;j<=n;j++)passe(lx+(x-lx)*j/n,ly+(y-ly)*j/n);lx=x;ly=y};
+ const mv=ev=>{if(ev.pointerId===id)va(ev.clientX-R.left,ev.clientY-R.top)};
+ const fin=ev=>{if(ev.pointerId!==id)return;for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.removeEventListener(n,f);cancelAnimationFrame(raf);rond.remove();setTimeout(()=>penOn=false,60);
+  if(change){const h=gomH.get(p)||[];h.push({avant,apres:p.items,n:p.items.length});gomH.set(p,h)}peItems()};
+ passe(lx,ly);for(const [n,f] of [['pointermove',mv],['pointerup',fin],['pointercancel',fin]])peP.addEventListener(n,f)}
 for(const n of ['touchstart','touchmove'])$('.pew').addEventListener(n,e=>{if(penOn){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}},{passive:false,capture:true});
 const HINT0=$('#peHint').textContent;
-function edMode(){const on=peMode==='edit';$('.pew').classList.toggle('ed',on);$('#peHint').textContent=on?'Touche une ligne de texte pour la modifier directement sur la page. Quand tu as fini, touche « Enregistrer ». Tu peux zoomer avec deux doigts.':peMode==='pen'?'Écris avec ton stylet : appuie plus fort pour un trait plus épais. Ton doigt sert à faire défiler et à zoomer. A− et A+ règlent l\u2019épaisseur.':HINT0;$('#peDel').textContent=on?'Effacer la ligne':'Supprimer l\u2019élément';
+/* barre d'options du stylet : écrire ou gommer, grosseur, couleur, annuler */
+const ENC=[['#111111','Noir'],['#0b2a8a','Bleu'],['#d11a1a','Rouge'],['#15803d','Vert'],['#e07a10','Orange'],['#7c3aed','Violet']];
+let penDer='pen';
+function encre(c){$('#peInk').value=c;try{localStorage.setItem('suitevip.encre',c)}catch{}penBar()}
+try{const c=localStorage.getItem('suitevip.encre');if(/^#[0-9a-f]{6}$/i.test(c||''))$('#peInk').value=c}catch{}
+function penBar(){const g=peMode==='gomme',on=g||peMode==='pen'||peMode==='draw';$('#penB').classList.toggle('hide',!on);$('#peHint').classList.toggle('hide',on);if(!on)return;if(!g)penDer=peMode;
+ $$('.petb [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===penDer));
+ const c=$('#peInk').value.toLowerCase(),b=(cls,at,pr,lab,inn)=>`<button class="${cls}" ${at} aria-pressed="${pr}" aria-label="${lab}" title="${lab}">${inn}</button>`;
+ $('#penB').innerHTML='<div>'+b('o','data-o="ecrire"',!g,'Écrire',penDer==='pen'?'🖊 Écrire':'✏ Dessiner')+b('o','data-o="gomme"',g,'Gomme','🧽 Gomme')+b('o','data-o="annuler"',false,'Annuler','↶ Annuler')+'</div><div>'
+  +(g?gomL.map((l,i)=>b('e g',`data-e="${i}"`,i===gomI,'Gomme '+l[1],`<i style="width:${10+i*7}px;height:${10+i*7}px"></i>`)):penL.map((l,i)=>b('e',`data-e="${i}"`,Math.abs(l[0]-penW)<.01,'Trait '+l[1],`<i style="width:${3+i*3.6}px;height:${3+i*3.6}px"></i>`))).join('')+'</div>'
+  +('<div'+(g?' style="visibility:hidden"':'')+'>'+ENC.map(e=>b('c',`data-c="${e[0]}" style="background:${e[0]}"`,e[0]===c,e[1],'')).join('')+`<label class="cx${ENC.some(e=>e[0]===c)?'':' on'}" title="Autre couleur"><input type="color" aria-label="Autre couleur" value="${c}"></label></div>`)}
+$('#penB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {o,e:n,c}=b.dataset;
+ if(o==='ecrire')setPeMode(penDer);if(o==='gomme')setPeMode('gomme');if(o==='annuler')$('#peUndo').click();
+ if(c)encre(c);if(n!==undefined){if(peMode==='gomme')gomI=+n;else{penW=penL[+n][0];try{localStorage.setItem('suitevip.trait',penW)}catch{}}penBar()}});
+$('#penB').addEventListener('change',e=>{if(e.target.type==='color')encre(e.target.value)});
+function edMode(){penBar();const on=peMode==='edit';$('.pew').classList.toggle('ed',on);$('#peHint').textContent=on?'Touche une ligne de texte pour la modifier directement sur la page. Quand tu as fini, touche « Enregistrer ». Tu peux zoomer avec deux doigts.':peMode==='pen'?'Écris avec ton stylet : appuie plus fort pour un trait plus épais. Ton doigt sert à faire défiler et à zoomer. A− et A+ règlent l\u2019épaisseur.':peMode==='gomme'?'Frotte sur tes traits pour les effacer. A− et A+ changent la taille de la gomme. Elle n\u2019efface pas le texte du document ni les traits déjà enregistrés.':HINT0;$('#peDel').textContent=on?'Effacer la ligne':'Supprimer l\u2019élément';
  if(on){const p=PDF.pages[peI];if(p&&p.segs&&!p.segs.length)toast('Pas de texte modifiable sur cette page : c\u2019est sûrement un scan ou une photo. Utilise « Texte » pour écrire dessus.',6000)}}
 $('#fEdit').onclick=()=>{if(!need())return;const i=PDF.pages.findIndex(p=>pdfSel.has(p.id));openPE(i<0?0:i);setPeMode('edit')};
-$('#peUndo').onclick=()=>{const p=PDF.pages[peI];if(!p.items.length){toast('Rien à annuler sur cette page');return}p.items.pop();peSel=null;peItems()};
+$('#peUndo').onclick=()=>{const p=PDF.pages[peI];const h=gomH.get(p),g=h?.at(-1);if(g){if(p.items===g.apres&&p.items.length===g.n){h.pop();p.items=g.avant;peSel=null;peItems();return}if(p.items!==g.apres||p.items.length<g.n)h.length=0}if(!p.items.length){toast('Rien à annuler sur cette page');return}p.items.pop();peSel=null;peItems()};
 $('#peSave').onclick=()=>{edValide();if(!pdfModif()){toast('Aucune modification à enregistrer');return}pdfEnregistrer()};
 function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.querySelectorAll('.it').forEach(x=>x.remove());
  peP.querySelectorAll('svg,.sg').forEach(x=>x.remove());edDraw(p,k);const dr=p.items.filter(i=>i.k==='draw');if(dr.length){const ns='http://www.w3.org/2000/svg';const sv=document.createElementNS(ns,'svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
@@ -1426,13 +1473,13 @@ function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.queryS
 $('.petb').addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='sig'&&(peMode==='sig'||!getSig())){const s=await sigPad();if(!s)return}
  if(m==='ini'&&(peMode==='ini'||!getIni())){const s=await sigPad('suitevip.ini');if(!s)return}
- peMode=m;peSeg=null;peSel=null;edMode();peItems();peP.style.touchAction=m==='draw'?'none':'';$$('.petb [data-m]').forEach(x=>x.classList.toggle('on',x===b));if(m!=='edit'&&m!=='pen')toast(m==='sig'||m==='ini'?'Touche la page pour placer ta signature (re-clique « Signature » pour la changer)':'Touche la page à l\u2019endroit voulu',3500)});
-peP.addEventListener('pointerdown',async e=>{if(e.target.closest('.edi'))return;if(peMode==='pen'){if(e.pointerType==='touch'){if(!penOn)toast('Utilise ton stylet. Pour écrire au doigt, choisis « Dessin libre ».');return}if(e.button>0)return;e.preventDefault();penTrace(e);return}if(peMode==='edit'){const g=e.target.closest('.sg');if(g){e.preventDefault();document.activeElement?.blur?.();edOpen(g.dataset.key)}return}const R=peP.getBoundingClientRect();const itEl=e.target.closest('.it');const p=PDF.pages[peI];
+ peMode=m;peSeg=null;peSel=null;edMode();peItems();peP.style.touchAction=auDoigt()?'none':'';$$('.petb [data-m]').forEach(x=>x.classList.toggle('on',x===b));if(m==='pen')toast('Écris avec ton stylet. Ton doigt fait défiler et zoome.');else if(m==='gomme')toast('Frotte sur tes traits pour les effacer');else if(m==='draw')toast('Dessine avec le doigt ou le stylet');else if(m!=='edit')toast(m==='sig'||m==='ini'?'Touche la page pour placer ta signature (re-clique « Signature » pour la changer)':'Touche la page à l\u2019endroit voulu',3500)});
+peP.addEventListener('pointerdown',async e=>{if(e.target.closest('.edi'))return;if(peMode==='gomme'){if(e.pointerType==='pen')try{localStorage.setItem('suitevip.stylet','1')}catch{}if((e.pointerType==='touch'&&penVu())||e.button>0)return;e.preventDefault();if(!PDF.pages[peI].items.some(i=>i.k==='draw')){toast('Rien à gommer : la gomme efface tes traits au stylet et tes dessins');return}gomTrace(e);return}if(peMode==='pen'){if(e.pointerType==='touch'){if(!penOn)toast('Utilise ton stylet. Pour écrire au doigt, choisis « Dessin libre ».');return}if(e.button>0)return;e.preventDefault();penTrace(e);return}if(peMode==='edit'){const g=e.target.closest('.sg');if(g){e.preventDefault();document.activeElement?.blur?.();edOpen(g.dataset.key)}return}const R=peP.getBoundingClientRect();const itEl=e.target.closest('.it');const p=PDF.pages[peI];
  if(itEl){e.preventDefault();peSel=itEl.dataset.id;$$('.it').forEach(x=>x.classList.toggle('on',x===itEl));const it=p.items.find(x=>x.id===peSel);const sx=e.clientX,sy=e.clientY,x0=it.x,y0=it.y;let moved=false;itEl.setPointerCapture(e.pointerId);
   const mv=ev=>{moved=true;it.x=Math.max(0,Math.min(.98,x0+(ev.clientX-sx)/R.width));it.y=Math.max(0,Math.min(.98,y0+(ev.clientY-sy)/R.height));itEl.style.left=it.x*100+'%';itEl.style.top=it.y*100+'%'};
   const up=()=>{itEl.removeEventListener('pointermove',mv);itEl.removeEventListener('pointerup',up)};itEl.addEventListener('pointermove',mv);itEl.addEventListener('pointerup',up);return}
  const fx=(e.clientX-R.left)/R.width,fy=(e.clientY-R.top)/R.height;const k=R.width/peW;let it;const ink=$('#peInk').value;
- if(peMode==='draw'){e.preventDefault();const st={id:uid8(),k:'draw',pts:[[fx,fy]],w:2,c:ink};p.items.push(st);peP.setPointerCapture(e.pointerId);
+ if(peMode==='draw'){e.preventDefault();const st={id:uid8(),k:'draw',pts:[[fx,fy]],w:penW,c:ink};p.items.push(st);peP.setPointerCapture(e.pointerId);
   const mv=ev=>{st.pts.push([+((ev.clientX-R.left)/R.width).toFixed(4),+((ev.clientY-R.top)/R.height).toFixed(4)]);const pl=peP.querySelector('svg:not(.eds) polyline:last-child');if(pl)pl.setAttribute('points',st.pts.map(q=>q.join(',')).join(' '));else peItems()};
   const up=()=>{peP.removeEventListener('pointermove',mv);peP.removeEventListener('pointerup',up);if(st.pts.length<2)st.pts.push([fx+.002,fy+.002]);peItems()};peItems();peP.addEventListener('pointermove',mv);peP.addEventListener('pointerup',up);return}
  if(peMode==='img'){peAt=[fx,fy];$('#peImg').click();return}
@@ -1448,8 +1495,8 @@ peP.addEventListener('dblclick',async e=>{const d=e.target.closest('.it');if(!d)
 const peIt=()=>PDF.pages[peI].items.find(x=>x.id===peSel);
 let peAt=[.3,.3];$('#peImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=await shrinkImg(f,1400);const p=PDF.pages[peI];const it={id:uid8(),k:'img',src:u.startsWith('data:image/png')||u.startsWith('data:image/jp')?u:await toJpeg(u),w:.3,x:Math.max(0,peAt[0]-.15),y:Math.max(0,peAt[1]-.05)};p.items.push(it);peSel=it.id;peItems()};
 $('#peInk').oninput=e=>{if(peMode==='edit'){const g=edSeg();if(g){edSet(g,{c:e.target.value});peItems()}return}const it=peIt();if(it&&it.k!=='sig'&&it.k!=='img'){it.c=e.target.value;peItems()}};
-$('#peSm').onclick=()=>{if(peMode==='pen')return penPas(-1);if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size/1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.max(.05,it.w/1.15);else it.size=Math.max(5,Math.round(it.size/1.15*10)/10);peItems()};
-$('#peLg').onclick=()=>{if(peMode==='pen')return penPas(1);if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size*1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.min(.9,it.w*1.15);else it.size=Math.min(72,Math.round(it.size*1.15*10)/10);peItems()};
+$('#peSm').onclick=()=>{if(peMode==='pen')return penPas(-1);if(peMode==='gomme')return gomPas(-1);if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size/1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.max(.05,it.w/1.15);else it.size=Math.max(5,Math.round(it.size/1.15*10)/10);peItems()};
+$('#peLg').onclick=()=>{if(peMode==='pen')return penPas(1);if(peMode==='gomme')return gomPas(1);if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size*1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.min(.9,it.w*1.15);else it.size=Math.min(72,Math.round(it.size*1.15*10)/10);peItems()};
 $('#peDel').onclick=()=>{const p=PDF.pages[peI];if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}edSet(g,{text:''});peItems();return}let i=p.items.findIndex(x=>x.id===peSel);if(i<0&&(peMode==='draw'||peMode==='pen')){i=p.items.map(x=>x.k).lastIndexOf('draw')}if(i<0){toast('Touche d\u2019abord un élément');return}p.items.splice(i,1);peSel=null;peItems()};
 $('#pePrev').onclick=()=>{if(peI>0){peI--;peSel=null;peSeg=null;drawPE().then(edMode)}};$('#peNext').onclick=()=>{if(peI<PDF.pages.length-1){peI++;peSel=null;peSeg=null;drawPE().then(edMode)}};
 $('#peBack').onclick=()=>{edValide();if(view==='pdf'){peFerme();if(pdfModif())toast('Pense à « Enregistrer PDF » pour garder tes ajouts',4500)}else pdfQuitter(peFerme)};
