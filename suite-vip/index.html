@@ -424,8 +424,9 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v9</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v10</span></div>
     <div class="pcard hide" id="apkOld"><div><b>Appli Android à réinstaller</b><small>La page est à jour, mais pas l’appli elle-même. Dans Chrome, va sur manuthai15.github.io, touche « Installer Suite VIP (Android) » et ouvre le fichier le plus récent.</small></div></div>
+    <div class="pcard hide" id="accCard"><div><b>Enregistrer dans tes fichiers</b><small id="accNow"></small></div><div class="col"><button class="btn2" id="accBtn">Autoriser</button></div></div>
     <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
@@ -1211,11 +1212,19 @@ async function pdfFait(){busy('Création du PDF…');try{return new Blob([await 
 async function pdfRelire(rec){const n=RD.cur;$('#pe').classList.add('hide');await openReader(rec);$(`#rdPages .pp[data-n="${n}"]`)?.scrollIntoView({block:'start'})}
 async function pdfCopie(apres){const b=await pdfFait();if(!b)return;pdfPropre();$('#pe').classList.add('hide');if(view==='pdf')renderPdf();if(apres){const f=new File([b],pdfNom(),{type:b.type});await addFile(f);if(NATIF)await download(pdfNom(),b);else toast('Enregistré dans « Mes fichiers »');apres();return}await saveFile(pdfNom(),b)}
 async function pdfOriginal(apres){const b=await pdfFait();if(!b)return;const src=PDF.src;busy('Enregistrement…');let r='erreur';try{r=NATIF.remplacer(src,await blobB64(b))}catch{}busy(false);
+ if(r==='permission')return pdfAcces(apres);
  const rec={id:PDF.rec||uid8(),name:RD.name||pdfNom(),kind:'pdf',size:b.size,updated:Date.now(),blob:b};await FS.put(rec).catch(()=>{});rec.src=src;pdfPropre();
  if(r==='ok'){toast('Enregistré : ton fichier « '+rec.name+' » est modifié',5000);if(apres)apres();else pdfRelire(rec);return}
  /* l'appli d'où vient le fichier refuse qu'on le modifie : copie dans Téléchargements */
  const c=await natif('enregistrer',b,rec.name);if(!apres)await pdfRelire(rec);else apres();
- sheet(`<h3>Copie enregistrée</h3><p>${c==='ok'?'L\u2019appli d\u2019où vient ton fichier ne laisse pas modifier l\u2019original. Ta version modifiée est dans Téléchargements \u203a Suite VIP.':'L\u2019original n\u2019a pas pu être modifié. Ta version modifiée est gardée dans Suite VIP, onglet Fichiers.'}</p><button class="big" id="cpOk">D\u2019accord</button>`);$('#sheetB').onclick=e=>{if(e.target.closest('#cpOk'))closeSheet()}}
+ sheet(`<h3>Copie enregistrée</h3><p>${c==='ok'?''+(r==='plusieurs'?'Il y a plusieurs fichiers identiques sur ton appareil : je n\u2019ai pas choisi à ta place.':'L\u2019original n\u2019a pas pu être modifié.')+' Ta version modifiée est dans Téléchargements \u203a Suite VIP.':'L\u2019original n\u2019a pas pu être modifié. Ta version modifiée est gardée dans Suite VIP, onglet Fichiers.'}</p><button class="big" id="cpOk">D\u2019accord</button>`);$('#sheetB').onclick=e=>{if(e.target.closest('#cpOk'))closeSheet()}}
+/* autorisation Android « Accès à tous les fichiers », puis reprise de l'enregistrement au retour */
+let accSuite=null;const accOk=()=>{try{return NATIF.accesFichiers()}catch{return 'impossible'}};
+function pdfAcces(apres){sheet('<h3>Autoriser l\u2019enregistrement</h3><p>Pour enregistrer dans ton fichier d\u2019origine, Suite VIP a besoin de l\u2019autorisation « Accès à tous les fichiers ». Elle sert seulement à enregistrer dans le fichier que tu as ouvert. Touche « Autoriser », active l\u2019interrupteur, puis reviens ici avec le bouton Retour.</p>'+opt('oui','Autoriser','lock','c-green')+opt('copie','Enregistrer une copie plutôt','folder')+opt('reste','Continuer à modifier','edit','c-gray'));
+ $('#sheetB').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='oui'){accSuite=()=>pdfOriginal(apres);NATIF.reglerAcces();return}closeSheet();if(a==='copie')pdfCopie(apres)}}
+function accEtat(){const a=NATIF?accOk():'impossible';$('#accCard').classList.toggle('hide',a==='impossible');$('#accNow').textContent=a==='oui'?'Autorisé : Suite VIP peut enregistrer dans tes fichiers d\u2019origine.':'Pas encore autorisé : tes modifications vont dans une copie.';$('#accBtn').textContent=a==='oui'?'Gérer':'Autoriser'}
+$('#accBtn').onclick=()=>NATIF.reglerAcces();accEtat();
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!NATIF)return;accEtat();if(accSuite&&accOk()==='oui'){const f=accSuite;accSuite=null;closeSheet();if(PDF.src&&pdfModif())f()}});
 const oOrig=()=>PDF.src&&NATIF?opt('orig','Enregistrer dans mon fichier','download','c-green'):'';
 function pdfEnregistrer(){if(!oOrig())return pdfCopie();
  sheet(`<h3>Enregistrer</h3><p>${esc(RD.name)}</p>`+oOrig()+opt('copie','Enregistrer une copie à côté','folder'));
@@ -1599,7 +1608,7 @@ function setPeMode(m){$(`.petb [data-m="${m}"]`)?.click()}
 async function renderProfil(){const s=getSig(),i=getIni();$('#sigPrev').innerHTML=s?`<img src="${esc(s)}" alt="Signature">`:'<small>Pas encore de signature</small>';$('#iniPrev').innerHTML=i?`<img src="${esc(i)}" alt="Initiales">`:'<small>Pas encore d\u2019initiales</small>';
  const fs=await FS.all();const tot=fs.reduce((a,r)=>a+(r.size||0),0);const docs=await store.list();$('#stor').textContent=`${fs.length} fichier${fs.length>1?'s':''} (${sz(tot)}) et ${docs.length} document${docs.length>1?'s':''} Word, Excel ou PowerPoint`;
  $('#aiState').textContent=AIOK?'Disponible : résumer, paraphraser, corriger, traduire, lire le texte d\u2019une photo.':'Disponible seulement quand l\u2019appli est ouverte dans Claude.'}
-$('#apkOld').classList.toggle('hide',!NATIF||typeof NATIF.remplacer==='function');
+$('#apkOld').classList.toggle('hide',!NATIF||typeof NATIF.accesFichiers==='function');
 /* choix du thème */
 const thNom=()=>TH.cur.c?'Ma couleur'+(TH.cur.s?' (sombre)':''):TH.cur.n||'D\u2019origine';$('#thNow').textContent=thNom();
 const hsl=(h,l)=>{const s=.68,a=s*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')};

@@ -214,7 +214,8 @@ public class MainActivity extends Activity {
             return r.toString();
         }
 
-        /** Enregistrer par-dessus le fichier ouvert avec « Ouvrir avec ». "ok", "refus" (lecture seule) ou "erreur" */
+        /** Enregistrer par-dessus le fichier ouvert avec « Ouvrir avec ».
+         *  "ok", "permission" (accès aux fichiers à accorder), "plusieurs", "refus" (lecture seule) ou "erreur" */
         @JavascriptInterface
         public String remplacer(String id, String base64) {
             Uri u;
@@ -230,11 +231,95 @@ public class MainActivity extends Activity {
                 ecrire(u, d);
                 if (java.util.Arrays.equals(d, lire(u))) return "ok";
             } catch (SecurityException | java.io.FileNotFoundException | UnsupportedOperationException e) {
-                return "refus";
+                return parLeStockage(u, avant, d);
             } catch (Exception ignored) { }
             // écriture incomplète : on remet le fichier comme avant
             try { ecrire(u, avant); } catch (Exception ignored) { }
             return "erreur";
+        }
+
+        /** L'appli d'origine refuse l'écriture : on retrouve le fichier lui-même (même nom, même contenu) */
+        private String parLeStockage(Uri u, byte[] avant, byte[] d) {
+            if (Build.VERSION.SDK_INT < 30) return "refus";
+            if (!Environment.isExternalStorageManager()) return "permission";
+            File f;
+            try {
+                List<File> l = retrouver(u, avant);
+                if (l.isEmpty()) return "refus";
+                if (l.size() > 1) return "plusieurs";
+                f = l.get(0);
+            } catch (Exception e) { return "refus"; }
+            try {
+                ecrire(Uri.fromFile(f), d);
+                if (java.util.Arrays.equals(d, lire(Uri.fromFile(f)))) {
+                    android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getPath()}, null, null);
+                    return "ok";
+                }
+            } catch (Exception ignored) { }
+            try { ecrire(Uri.fromFile(f), avant); } catch (Exception ignored) { }
+            return "erreur";
+        }
+
+        private List<File> retrouver(Uri u, byte[] avant) {
+            String nom = nomDe(u);
+            List<File> r = new ArrayList<>();
+            // 1. l'adresse contient parfois le chemin exact
+            String a = Uri.decode(Uri.decode(u.toString()));
+            int k = a.indexOf("/storage/");
+            if (k >= 0) {
+                File f = new File(a.substring(k));
+                if (pareil(f, avant)) { r.add(f); return r; }
+            }
+            // 2. l'index des fichiers d'Android
+            java.util.Set<String> vus = new java.util.LinkedHashSet<>();
+            try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                    new String[]{MediaStore.MediaColumns.DATA}, MediaStore.MediaColumns.DISPLAY_NAME + "=?", new String[]{nom}, null)) {
+                while (c != null && c.moveToNext()) if (c.getString(0) != null) vus.add(c.getString(0));
+            } catch (Exception ignored) { }
+            for (String x : vus) { File f = new File(x); if (pareil(f, avant)) r.add(f); }
+            // 3. sinon, les dossiers habituels
+            if (r.isEmpty()) {
+                File base = Environment.getExternalStorageDirectory();
+                for (String x : new String[]{Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_DOCUMENTS})
+                    chercher(new File(base, x), nom, avant, r, 0);
+            }
+            return r;
+        }
+
+        private void chercher(File dir, String nom, byte[] avant, List<File> r, int niveau) {
+            File[] l = dir.listFiles();
+            if (l == null || niveau > 6) return;
+            for (File f : l) {
+                if (f.isDirectory()) chercher(f, nom, avant, r, niveau + 1);
+                else if (f.getName().equals(nom) && pareil(f, avant)) r.add(f);
+            }
+        }
+
+        private boolean pareil(File f, byte[] avant) {
+            try {
+                return f.isFile() && f.length() == avant.length && java.util.Arrays.equals(avant, lire(Uri.fromFile(f)));
+            } catch (Exception e) { return false; }
+        }
+
+        /** "oui", "non", ou "impossible" sur les anciens Android */
+        @JavascriptInterface
+        public String accesFichiers() {
+            if (Build.VERSION.SDK_INT < 30) return "impossible";
+            return Environment.isExternalStorageManager() ? "oui" : "non";
+        }
+
+        /** Ouvre la page des paramètres où l'on accorde ou retire l'accès */
+        @JavascriptInterface
+        public void reglerAcces() {
+            if (Build.VERSION.SDK_INT < 30) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception ignored) { }
+                }
+            });
         }
 
         private byte[] lire(Uri u) throws java.io.IOException {
