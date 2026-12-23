@@ -10,5 +10,11 @@ jobs:
       - run: |
           pip install -q -r pdf-vip-windows/requirements.txt
           pip install -q --no-deps pymupdf==2.3
-      - run: python essai.py
-        env: { PYTHONIOENCODING: utf-8 }
+      - run: |
+          python essai.py
+          cd pdf-vip-windows; mkdir tessdata -Force | Out-Null; echo x > tessdata/x.txt
+          pyinstaller --noconfirm PDFVIP.spec 2>&1 | Select-Object -Last 3
+          $env:PDFVIP_SORTIE = "$pwd"
+          $p = Start-Process "dist\PDF VIP\PDF VIP.exe" -ArgumentList "--test" -PassThru
+          if (-not $p.WaitForExit(200000)) { $p.Kill() }
+          Get-Content resultat.txt -Encoding utf8
