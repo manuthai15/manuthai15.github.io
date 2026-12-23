@@ -1,0 +1,61 @@
+OK  t_modifier_texte
+OK  t_ajouter
+OK  t_pages
+OK  t_recadrer
+OK  t_fusion_division
+    98411 [98168, 98168, 41216]
+OK  t_compression
+OK  t_protection
+OK  t_caviarder
+OK  t_commentaires
+OK  t_formulaire
+OK  t_divers
+OK  t_pages_tournees
+OK  t_conversions
+OK  t_word
+OK  t_vers_pdf
+OK  t_ocr
+OK  t_recu
+OK  t_habillage
+OK  t_vierges
+OK  t_champs
+OK  t_comparer
+OK  t_infos
+OK  t_certificats
+moteur, échecs : 0
+OK  main
+   touches remises directement, fenêtre active : True sous le doigt : None
+   pincement : zoom x 2.0
+   touches remises directement, fenêtre active : True sous le doigt : None
+   un doigt : défile de 100
+   touches remises directement, fenêtre active : True sous le doigt : None
+OK  zoom à la main
+OK  modifier
+OK  ajouter
+OK  commenter
+OK  pages
+OK  recadrer
+OK  signature
+OK  enregistrer
+OK  formulaire
+OK  proteger
+OK  ia
+OK  recherche
+OK  zoom
+OK  imprimer
+OK  assembler
+OK  abime
+OK  exports
+OK  ocr
+OK  lots
+OK  renommer
+OK  traduire
+OK  modele
+OK  comparer
+OK  recus
+OK  champs
+OK  habiller
+OK  certificat
+OK  themes
+OK  maj
+ECHECS 0
