@@ -1,0 +1,12 @@
+name: essai tactile
+on: { push: { branches: [essai-tactile] } }
+jobs:
+  t:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q PySide6-Essentials==6.12.1
+      - run: python essai.py
+        env: { PYTHONIOENCODING: utf-8 }
