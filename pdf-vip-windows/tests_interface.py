@@ -82,7 +82,16 @@ def parcours(dire):
         t().press(0, QPoint(400, 300), vp).press(1, QPoint(500, 300), vp).commit(); att(20)
         for k in range(1, 11): t().move(0, QPoint(400 - 5 * k, 300), vp).move(1, QPoint(500 + 5 * k, 300), vp).commit(); att(20)
         t().release(0, QPoint(350, 300), vp).release(1, QPoint(550, 300), vp).commit(); att()
-        dire("   pincement : zoom x", round(v.zoom / z, 2)); assert 1.6 < v.zoom / z < 2.2
+        dire("   pincement : zoom x", round(v.zoom / z, 2)); assert 1.8 < v.zoom / z < 2.2
+        V = v.verticalScrollBar(); y0 = V.value()
+        t().press(0, QPoint(400, 400), vp).commit()
+        for k in range(1, 11): t().move(0, QPoint(400, 400 - 10 * k), vp).commit(); att(10)
+        t().release(0, QPoint(400, 300), vp).commit(); att()
+        dire("   un doigt : défile de", V.value() - y0); assert abs(V.value() - y0 - 100) <= 2 and v._prise is None and v._doigts is None
+        f.mettre_outil("rectangle"); nb = len(o.commentaires()); v.ajuster("largeur"); att(100)
+        t().press(0, QPoint(400, 300), vp).commit(); t().move(0, QPoint(430, 330), vp).commit(); t().move(0, QPoint(500, 380), vp).commit(); t().release(0, QPoint(500, 380), vp).commit(); att()
+        assert len(o.commentaires()) == nb + 1; f.b_annuler.click(); att(); assert len(o.commentaires()) == nb
+        f.mettre_outil("deplacer")
         v.ajuster("largeur"); f.menus.setCurrentIndex(0)
     essai("zoom à la main", zoom_main)
 

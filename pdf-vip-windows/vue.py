@@ -1,11 +1,12 @@
 """Affichage du PDF au centre et outils à la souris."""
+import math
 from collections import OrderedDict
 
 import pymupdf as mu
 from PySide6.QtCore import QEvent, QMimeData, QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QDrag, QFont, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import (QGraphicsItem, QGraphicsObject, QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene,
-                               QGraphicsView, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPinchGesture, QPlainTextEdit)
+from PySide6.QtGui import QBrush, QColor, QDrag, QEventPoint, QFont, QIcon, QImage, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import (QApplication, QGraphicsItem, QGraphicsObject, QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene,
+                               QGraphicsView, QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit)
 
 import moteur as m
 from themes import C
@@ -154,7 +155,8 @@ class Vue(QGraphicsView):
         self.flou = False
         self.outil = "main"
         self._prise = None
-        self.viewport().grabGesture(Qt.PinchGesture)
+        self._doigts = None
+        self.viewport().setAttribute(Qt.WA_AcceptTouchEvents)
         self.debut = self.apercu = self.editeur = self.flottant = None
         self.traits, self.survols, self.trouves = [], [], []
         self.selection = ""
@@ -291,20 +293,53 @@ class Vue(QGraphicsView):
         self.verticalScrollBar().setValue(self.verticalScrollBar().value() + d.y())
 
     def viewportEvent(self, e):
-        # écran tactile : écarter ou pincer deux doigts
-        if e.type() == QEvent.Gesture:
-            g = e.gesture(Qt.PinchGesture)
-            if g is not None:
-                if g.state() == Qt.GestureStarted:
-                    self._prise = self.debut = None
-                    self.effacer_apercu()
-                if g.changeFlags() & QPinchGesture.ScaleFactorChanged and g.scaleFactor() > 0:
-                    self.zoomer_sur(g.scaleFactor(), self.viewport().mapFromGlobal(g.centerPoint()))
-                if g.changeFlags() & QPinchGesture.CenterPointChanged:
-                    self._pousser(g.centerPoint() - g.lastCenterPoint())
-                e.accept(g)
-                return True
+        if e.type() in (QEvent.TouchBegin, QEvent.TouchUpdate, QEvent.TouchEnd, QEvent.TouchCancel):
+            self._toucher(e)
+            e.accept()
+            return True
         return super().viewportEvent(e)
+
+    def _toucher(self, e):
+        """Écran tactile : un doigt fait comme la souris, deux doigts zooment et déplacent la page."""
+        pts = [q for q in e.points() if q.state() != QEventPoint.State.Released]
+        t = self._doigts            # None, ("attente", départ), ("souris", dernier) ou ("deux", écart, milieu)
+        if e.type() == QEvent.TouchCancel:
+            if t and t[0] == "souris":
+                self._comme_souris(QEvent.MouseButtonRelease, t[1])
+            self._doigts = None
+        elif len(pts) >= 2:
+            a, b = pts[0].position(), pts[1].position()
+            ecart, milieu = math.hypot(a.x() - b.x(), a.y() - b.y()), (a + b) / 2
+            if t and t[0] == "deux":
+                if ecart > 10 and t[1] > 10:
+                    self.zoomer_sur(ecart / t[1], t[2])
+                self._pousser(milieu - t[2])
+            else:                   # le deuxième doigt arrive : on oublie ce que faisait le premier
+                self.debut = self.fin = self._prise = None
+                self.traits = []
+                self.effacer_apercu()
+            self._doigts = ("deux", ecart, milieu)
+        elif len(pts) == 1 and not (t and t[0] == "deux"):
+            q = pts[0].position()
+            if t is None:
+                self._doigts = ("attente", q)
+            elif t[0] == "souris" or (q - t[1]).manhattanLength() > 6:
+                if t[0] == "attente":
+                    self._comme_souris(QEvent.MouseButtonPress, t[1])
+                self._comme_souris(QEvent.MouseMove, q)
+                self._doigts = ("souris", q)
+        elif not pts:
+            if t and t[0] != "deux":
+                if t[0] == "attente":
+                    self._comme_souris(QEvent.MouseButtonPress, t[1])
+                self._comme_souris(QEvent.MouseButtonRelease, t[1])
+            self._doigts, self._reste = None, QPointF()
+
+    def _comme_souris(self, genre, pos):
+        monde = QPointF(self.viewport().mapToGlobal(pos.toPoint()))
+        QApplication.sendEvent(self.viewport(), QMouseEvent(
+            genre, pos, monde, Qt.NoButton if genre == QEvent.MouseMove else Qt.LeftButton,
+            Qt.NoButton if genre == QEvent.MouseButtonRelease else Qt.LeftButton, Qt.NoModifier))
 
     def mouseDoubleClickEvent(self, e):
         """Avec la main : double-clic pour agrandir à cet endroit, encore pour revenir à la page entière."""
