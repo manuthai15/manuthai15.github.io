@@ -314,9 +314,10 @@ body.sub .nav{display:none}
 .sigprev{margin-top:8px;height:60px;display:flex;align-items:center}.sigprev img{max-height:60px;max-width:220px;background:#fff;border-radius:8px;padding:4px}
 /* lecteur */
 #v-reader{background:var(--con);position:relative}
-.rdw{flex:1;overflow:auto;padding:14px 10px calc(90px + env(safe-area-inset-bottom,0px))}
-.rdp{display:flex;flex-direction:column;align-items:center;gap:12px}
-.rdp .pp{background:#fff;box-shadow:0 2px 10px #0003;width:100%;max-width:900px;position:relative}
+.rdw{flex:1;overflow:auto;touch-action:pan-x pan-y;padding:14px 10px calc(150px + env(safe-area-inset-bottom,0px))}
+.rdz{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.rdp{width:calc(100% * var(--z,1));display:flex;flex-direction:column;align-items:center;gap:12px}
+.rdp .pp{background:#fff;box-shadow:0 2px 10px #0003;width:100%;max-width:calc(900px * var(--z,1));position:relative}
 .rdp .pp canvas{display:block;width:100%;height:auto}
 .rdp .pp.hit{outline:3px solid var(--gold)}
 .rdpg{position:absolute;top:12px;right:16px;background:#14151acc;color:#fff;font-size:13px;border-radius:12px;padding:3px 10px;pointer-events:none}
@@ -381,7 +382,7 @@ body.sub .nav{display:none}
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v4</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v5</span></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
     <div class="pcard"><div><b>Stockage</b><small id="stor">—</small></div></div>
@@ -394,6 +395,7 @@ body.sub .nav{display:none}
 <section class="view hide" id="v-reader">
   <div class="rdw" id="rdw"><div id="rdPages" class="rdp"></div></div>
   <div class="rdpg" id="rdPg">1 / 1</div>
+  <div class="pez rdz" aria-label="Zoom"><button id="rdZm" title="Dézoomer">−</button><span id="rdZv">100 %</span><button id="rdZp" title="Zoomer">+</button></div>
   <div class="rdbar" id="rdBar">
     <button data-r="sign"><svg viewBox="0 0 24 24"><path d="M4 18c3-6 5-9 7-9s0 6 2 6 3-4 5-4"/><path d="M4 21h16"/></svg>Signer</button>
     <button data-r="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Annoter</button>
@@ -776,14 +778,29 @@ const resetPdf=()=>{PDF.srcs=[];PDF.pages=[];pdfSel.clear();PDF.name='';PDF.layo
 async function withPdf(fn,multi=false){const fs=await pick(['pdf'],multi);if(!fs)return;await pdfOpen(fs,true);if(!PDF.pages.length)return;await fn()}
 
 /* ---------- lecteur PDF ---------- */
-const RD={id:null,name:'',js:null,cur:1,bytes:null};let rdObs=null,rdVis=null;
+const RD={id:null,name:'',js:null,cur:1,bytes:null};let rdObs=null,rdVis=null,rdTok=0;
 async function openReader(rec){busy('Ouverture…');try{await pdfLibs();RD.id=rec.id;RD.name=rec.name;RD.bytes=new Uint8Array(await rec.blob.arrayBuffer());RD.js=await pdfjsLib.getDocument({data:RD.bytes.slice()}).promise;RD.blob=rec.blob;
  const p1=await RD.js.getPage(1);const v=p1.getViewport({scale:1});const box=$('#rdPages');box.innerHTML=Array.from({length:RD.js.numPages},(_,i)=>`<div class="pp" data-n="${i+1}" style="aspect-ratio:${v.width}/${v.height}"></div>`).join('');
- rdObs?.disconnect();rdVis?.disconnect();
- rdObs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting&&!en.target.dataset.r){en.target.dataset.r=1;rdRender(en.target)}}),{root:$('#rdw'),rootMargin:'600px 0px'});
+ rdObs?.disconnect();rdVis?.disconnect();RD.z=1;box.style.setProperty('--z',1);$('#rdZv').textContent='100 %';
+ rdObs=new IntersectionObserver(es=>es.forEach(en=>{const t=en.target;if(en.isIntersecting&&!t.dataset.r){t.dataset.r=++rdTok;rdRender(t)}else if(!en.isIntersecting&&RD.z>1&&t.dataset.r){delete t.dataset.r;t.innerHTML=''}}),{root:$('#rdw'),rootMargin:'600px 0px'});
  rdVis=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){RD.cur=+en.target.dataset.n;$('#rdPg').textContent=`${RD.cur} / ${RD.js.numPages}`}}),{root:$('#rdw'),threshold:.5});
  $$('#rdPages .pp').forEach(p=>{rdObs.observe(p);rdVis.observe(p)});$('#rdPg').textContent=`1 / ${RD.js.numPages}`;$('#rdw').scrollTop=0;busy(false);show('reader')}catch(e){busy(false);toast('PDF illisible : '+(e.message||e))}}
-async function rdRender(el){const pg=await RD.js.getPage(+el.dataset.n);const w=el.clientWidth||600;const v1=pg.getViewport({scale:1});el.style.aspectRatio=v1.width+'/'+v1.height;const vp=pg.getViewport({scale:w/v1.width*Math.min(2,devicePixelRatio||1)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;el.innerHTML='';el.appendChild(c)}
+async function rdRender(el){const tok=el.dataset.r;const pg=await RD.js.getPage(+el.dataset.n);const w=el.clientWidth||600;const v1=pg.getViewport({scale:1});el.style.aspectRatio=v1.width+'/'+v1.height;const vp=pg.getViewport({scale:Math.min(w*Math.min(2,devicePixelRatio||1),Math.max(w,3200))/v1.width});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(el.dataset.r!==tok)return;el.innerHTML='';el.appendChild(c)}
+/* zoom du lecteur : boutons + et −, ou deux doigts ; le point visé reste sous les doigts */
+function rdZoom(f,mx,my){const w=$('#rdw'),box=$('#rdPages');const z=Math.max(1,Math.min(4,Math.round((RD.z||1)*f*100)/100));if(z===RD.z||!RD.js)return;
+ const W=w.getBoundingClientRect();mx??=W.left+W.width/2;my??=W.top+W.height/2;
+ const pps=$$('#rdPages .pp');let a=pps[0],bd=1e9;for(const p of pps){const r=p.getBoundingClientRect();const d=my<r.top?r.top-my:my>r.bottom?my-r.bottom:0;if(d<bd){bd=d;a=p}}
+ const R=a.getBoundingClientRect();const fx=(mx-R.left)/R.width,fy=(my-R.top)/R.height;
+ RD.z=z;box.style.setProperty('--z',z);$('#rdZv').textContent=Math.round(z*100)+' %';
+ const N=a.getBoundingClientRect();w.scrollLeft+=N.left+fx*N.width-mx;w.scrollTop+=N.top+fy*N.height-my;
+ pps.forEach(p=>{delete p.dataset.r;rdObs.unobserve(p);rdObs.observe(p)})}
+$('#rdZp').onclick=()=>rdZoom(1.5);$('#rdZm').onclick=()=>rdZoom(1/1.5);$('#rdZv').onclick=()=>rdZoom(1/RD.z);
+{const w=$('#rdw'),box=$('#rdPages');let P=null;const D=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ w.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const R=box.getBoundingClientRect();const t=e.touches;const mx=(t[0].clientX+t[1].clientX)/2,my=(t[0].clientY+t[1].clientY)/2;
+  P={d:D(t),f:1,mx,my};box.style.transformOrigin=(mx-R.left)+'px '+(my-R.top)+'px'},{passive:false});
+ w.addEventListener('touchmove',e=>{if(!P||e.touches.length<2)return;if(e.cancelable)e.preventDefault();P.f=Math.max(1/RD.z,Math.min(4/RD.z,D(e.touches)/P.d));box.style.transform='scale('+P.f+')'},{passive:false});
+ const fin=e=>{if(!P||e.touches.length>=2)return;const q=P;P=null;box.style.transform='';box.style.transformOrigin='';if(Math.abs(q.f-1)>.04)rdZoom(q.f,q.mx,q.my)};
+ w.addEventListener('touchend',fin);w.addEventListener('touchcancel',fin)}
 const rdEngine=async()=>{await pdfOpen([new File([RD.blob],RD.name,{type:'application/pdf'})],true)};
 $('#rdBar').onclick=async e=>{const a=e.target.closest('[data-r]')?.dataset.r;if(!a)return;
  if(a==='sign'){await rdEngine();openPE(RD.cur-1);setPeMode('sig')}
