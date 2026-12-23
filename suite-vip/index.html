@@ -424,7 +424,8 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v8</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v9</span></div>
+    <div class="pcard hide" id="apkOld"><div><b>Appli Android à réinstaller</b><small>La page est à jour, mais pas l’appli elle-même. Dans Chrome, va sur manuthai15.github.io, touche « Installer Suite VIP (Android) » et ouvre le fichier le plus récent.</small></div></div>
     <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
@@ -725,7 +726,7 @@ function show(v){if(v==='home')v='accueil';view=v;const isMain=MAINS.includes(v)
  $('#saveState').textContent='';if(isMain)renderHome();if(v==='pres')renderPres();if(v==='tableur')renderGrid();if(v==='profil')renderProfil()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
 document.addEventListener('click',e=>{const b=e.target.closest('.lnk[data-go]');if(b)show(b.dataset.go)});
-$('#back').onclick=()=>view==='pdf'?pdfQuitter(()=>{resetPdf();show(MAIN)}):show(MAIN);
+$('#back').onclick=()=>view==='pdf'||view==='reader'?pdfQuitter(()=>{resetPdf();show(MAIN)}):show(MAIN);
 $('#docTitle').oninput=e=>{if(view in open){open[view].title=e.target.value;dirty(view)}else if(view==='pdf')PDF.name=e.target.value};
 const timers={};
 function dirty(type){$('#saveState').textContent='Modifié…';clearTimeout(timers[type]);timers[type]=setTimeout(()=>persist(type),1200)}
@@ -1220,7 +1221,8 @@ function pdfEnregistrer(){if(!oOrig())return pdfCopie();
  sheet(`<h3>Enregistrer</h3><p>${esc(RD.name)}</p>`+oOrig()+opt('copie','Enregistrer une copie à côté','folder'));
  $('#sheetB').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();a==='orig'?pdfOriginal():pdfCopie()}}
 /* avant de fermer : demande s'il reste des modifications */
-function pdfQuitter(suite){if(!pdfModif())return suite();
+const edValide=()=>peP.querySelector('.edi')?._ok?.();
+function pdfQuitter(suite){edValide();if(!pdfModif())return suite();
  sheet('<h3>Enregistrer tes modifications ?</h3><p>Tu as modifié ce document.</p>'+oOrig()+opt('copie',oOrig()?'Enregistrer une copie à côté':'Enregistrer',oOrig()?'folder':'download',oOrig()?'c-blue':'c-green')+opt('non','Ne pas enregistrer','trash','c-red',' danger')+opt('reste','Continuer à modifier','edit','c-gray'));
  $('#sheetB').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();if(a==='orig')pdfOriginal(suite===peFerme?null:suite);if(a==='copie')pdfCopie(suite===peFerme?null:suite);if(a==='non'){resetPdf();suite()}}}
 function peFerme(){$('#pe').classList.add('hide');if(view==='pdf')renderPdf()}
@@ -1231,6 +1233,9 @@ window.suiteVIPRetour=()=>{const v=q=>!$(q).classList.contains('hide');
  if(v('#busy'))return true;if(v('#modal')){$('#mCancel')?.click();return true}if(v('#sheet')){closeSheet();return true}
  if(v('#sig')){sigDone(null);return true}if(v('#scan')){$('#scX').click();return true}if(v('#pe')){$('#peBack').click();return true}
  if(!MAINS.includes(view)){$('#back').click();return true}if(view!=='accueil'){show('accueil');return true}return false};
+/* sans la dernière appli Android (navigateur, icône Chrome, ancien APK), le bouton Retour passe par l'historique */
+if(typeof NATIF?.remplacer!=='function'){let garde=false;const poser=()=>{if(!garde){garde=true;history.pushState({vip:1},'')}};
+ addEventListener('click',poser,true);addEventListener('popstate',()=>{if(!garde)return;garde=false;if(suiteVIPRetour())poser();else history.back()})}
 $('#fSplit').onclick=async()=>{if(!pdfSel.size){toast('Clique sur les pages à extraire');return}busy('Extraction…');try{const b=await buildPdf(PDF.pages.filter(p=>pdfSel.has(p.id)));busy(false);await saveFile(fname(PDF.name||'document')+' (extrait).pdf',new Blob([b],{type:'application/pdf'}))}catch(e){busy(false);toast('Erreur : '+e.message)}};
 $('#fProt').onclick=async()=>{if(!need())return;const v=await ask('Protéger par mot de passe',[{id:'p',label:'Mot de passe',type:'password'},{id:'q',label:'Confirmer',type:'password'}],'Protéger','Le PDF demandera ce mot de passe à l\u2019ouverture. Les pages sont enregistrées en image haute qualité.');if(!v)return;if(!v.p||v.p!==v.q){toast('Les mots de passe ne correspondent pas');return}
  busy('Protection du PDF…');try{const bytes=await buildPdf(PDF.pages);const b=await rasterPdf(bytes,2,.9,{userPassword:v.p,ownerPassword:v.p+'#own',userPermissions:['print']});
@@ -1375,7 +1380,7 @@ function edOpen(key){const p=PDF.pages[peI];peSeg=key;peSel=null;const g=edSeg()
  const left=Math.max(4,Math.min(g.x*k-4,Math.max(w.scrollLeft,0)+w.clientWidth-190));inp.style.left=left+'px';inp.style.top=(g.y*k-z*1.02)+'px';edCv.font=edCss(st,z);
  const larg=()=>{edCv.font=edCss(st,z);inp.style.width=Math.max(150,Math.min(w.clientWidth-24-Math.max(0,left-w.scrollLeft),Math.max(edCv.measureText(inp.value).width,g.w*k)+30))+'px'};larg();inp.oninput=larg;
  let fini=false;const fin=ok=>{if(fini)return;fini=true;const t=inp.value.replace(/\s+$/,'');inp.remove();if(ok&&t!==(e?e.text:g.t))edSet(g,{text:t});if(!$('#pe').classList.contains('hide'))peItems()};
- inp.onblur=()=>fin(true);inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();fin(true)}if(ev.key==='Escape')fin(false)};
+ inp.onblur=()=>fin(true);inp._ok=()=>fin(true);inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();fin(true)}if(ev.key==='Escape')fin(false)};
  peP.appendChild(inp);inp.focus({preventScroll:true});
  /* la ligne remonte dans le haut de l'écran pour ne pas être cachée par le clavier */
  const y=g.y*k,vis=y-w.scrollTop;if(vis>w.clientHeight*.4||vis<30)w.scrollTo({top:Math.max(0,y-w.clientHeight*.22),behavior:'smooth'})}
@@ -1384,7 +1389,7 @@ function edMode(){const on=peMode==='edit';$('.pew').classList.toggle('ed',on);$
  if(on){const p=PDF.pages[peI];if(p&&p.segs&&!p.segs.length)toast('Pas de texte modifiable sur cette page : c\u2019est sûrement un scan ou une photo. Utilise « Texte » pour écrire dessus.',6000)}}
 $('#fEdit').onclick=()=>{if(!need())return;const i=PDF.pages.findIndex(p=>pdfSel.has(p.id));openPE(i<0?0:i);setPeMode('edit')};
 $('#peUndo').onclick=()=>{const p=PDF.pages[peI];if(!p.items.length){toast('Rien à annuler sur cette page');return}p.items.pop();peSel=null;peItems()};
-$('#peSave').onclick=()=>{if(!pdfModif()){toast('Aucune modification à enregistrer');return}pdfEnregistrer()};
+$('#peSave').onclick=()=>{edValide();if(!pdfModif()){toast('Aucune modification à enregistrer');return}pdfEnregistrer()};
 function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.querySelectorAll('.it').forEach(x=>x.remove());
  peP.querySelectorAll('svg,.sg').forEach(x=>x.remove());edDraw(p,k);const dr=p.items.filter(i=>i.k==='draw');if(dr.length){const ns='http://www.w3.org/2000/svg';const sv=document.createElementNS(ns,'svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   for(const it of dr){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',it.pts.map(q=>q.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',it.c||'#0b2a8a');pl.setAttribute('stroke-width',it.w*k);pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('vector-effect','non-scaling-stroke');sv.appendChild(pl)}peP.appendChild(sv)}
@@ -1419,7 +1424,7 @@ $('#peSm').onclick=()=>{if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche
 $('#peLg').onclick=()=>{if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size*1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.min(.9,it.w*1.15);else it.size=Math.min(72,Math.round(it.size*1.15*10)/10);peItems()};
 $('#peDel').onclick=()=>{const p=PDF.pages[peI];if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}edSet(g,{text:''});peItems();return}let i=p.items.findIndex(x=>x.id===peSel);if(i<0&&peMode==='draw'){i=p.items.map(x=>x.k).lastIndexOf('draw')}if(i<0){toast('Touche d\u2019abord un élément');return}p.items.splice(i,1);peSel=null;peItems()};
 $('#pePrev').onclick=()=>{if(peI>0){peI--;peSel=null;peSeg=null;drawPE().then(edMode)}};$('#peNext').onclick=()=>{if(peI<PDF.pages.length-1){peI++;peSel=null;peSeg=null;drawPE().then(edMode)}};
-$('#peBack').onclick=()=>{if(view==='pdf'){peFerme();if(pdfModif())toast('Pense à « Enregistrer PDF » pour garder tes ajouts',4500)}else pdfQuitter(peFerme)};
+$('#peBack').onclick=()=>{edValide();if(view==='pdf'){peFerme();if(pdfModif())toast('Pense à « Enregistrer PDF » pour garder tes ajouts',4500)}else pdfQuitter(peFerme)};
 document.addEventListener('keydown',e=>{if($('#pe').classList.contains('hide')||!$('#modal').classList.contains('hide'))return;if(e.target.closest?.('.edi'))return;if((e.key==='Delete'||e.key==='Backspace')&&peSel){e.preventDefault();$('#peDel').click()}});
 addEventListener('resize',()=>{if(!$('#pe').classList.contains('hide')&&!peP.querySelector('.edi'))peItems()});
 $('#fSign').onclick=()=>{const i=PDF.pages.findIndex(p=>pdfSel.has(p.id));openPE(i<0?0:i)};
@@ -1594,6 +1599,7 @@ function setPeMode(m){$(`.petb [data-m="${m}"]`)?.click()}
 async function renderProfil(){const s=getSig(),i=getIni();$('#sigPrev').innerHTML=s?`<img src="${esc(s)}" alt="Signature">`:'<small>Pas encore de signature</small>';$('#iniPrev').innerHTML=i?`<img src="${esc(i)}" alt="Initiales">`:'<small>Pas encore d\u2019initiales</small>';
  const fs=await FS.all();const tot=fs.reduce((a,r)=>a+(r.size||0),0);const docs=await store.list();$('#stor').textContent=`${fs.length} fichier${fs.length>1?'s':''} (${sz(tot)}) et ${docs.length} document${docs.length>1?'s':''} Word, Excel ou PowerPoint`;
  $('#aiState').textContent=AIOK?'Disponible : résumer, paraphraser, corriger, traduire, lire le texte d\u2019une photo.':'Disponible seulement quand l\u2019appli est ouverte dans Claude.'}
+$('#apkOld').classList.toggle('hide',!NATIF||typeof NATIF.remplacer==='function');
 /* choix du thème */
 const thNom=()=>TH.cur.c?'Ma couleur'+(TH.cur.s?' (sombre)':''):TH.cur.n||'D\u2019origine';$('#thNow').textContent=thNom();
 const hsl=(h,l)=>{const s=.68,a=s*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')};
