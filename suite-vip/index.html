@@ -424,7 +424,7 @@ const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v7</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v8</span></div>
     <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
@@ -681,8 +681,8 @@ let dlCap;async function download(name,blob){
  dlCap=dlCap===undefined?await use('downloads'):dlCap;
  if(dlCap){try{await dlCap.save({filename:name,data:blob});toast('Téléchargé : '+name);return}catch(e){if(e?.code==='declined'||e?.code==='cancelled'){toast('Téléchargement annulé');return}}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Téléchargé : '+name)}catch{toast('Téléchargement impossible ici')}}
-async function saveFile(name,blob){busy(false);const f=new File([blob],name,{type:blob.type||''});const r=await addFile(f);const isPdf=r.kind==='pdf';
- sheet(`<h3>C\u2019est prêt</h3><p>${esc(name)} · ${esc(sz(blob.size))}<br>Enregistré dans « Mes fichiers ».</p>`+(isPdf?opt('open','Ouvrir','read'):'')+(canShare()?opt('share','Partager (WhatsApp, mail, Drive…)','share','c-green'):'')+opt('dl','Télécharger sur l\u2019appareil','download','c-teal')+opt('files','Voir mes fichiers','folder','c-gray'));
+async function saveFile(name,blob){busy(false);const f=new File([blob],name,{type:blob.type||''});const r=await addFile(f);const isPdf=r.kind==='pdf';const dl=NATIF&&await natif('enregistrer',blob,name)==='ok';
+ sheet(`<h3>C\u2019est prêt</h3><p>${esc(name)} · ${esc(sz(blob.size))}<br>${dl?'Enregistré sur ton appareil, dans Téléchargements \u203a Suite VIP.':'Enregistré dans « Mes fichiers ».'}</p>`+(isPdf?opt('open','Ouvrir','read'):'')+(canShare()?opt('share','Partager (WhatsApp, mail, Drive…)','share','c-green'):'')+(dl?'':opt('dl','Télécharger sur l\u2019appareil','download','c-teal'))+opt('files','Voir mes fichiers','folder','c-gray'));
  $('#sheetB').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();if(a==='open')openReader(r);if(a==='share')shareBlob(blob,name);if(a==='dl')download(name,blob);if(a==='files')show('fichiers')};renderHome()}
 const readBuf=f=>f.arrayBuffer();
 const readURL=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
@@ -725,7 +725,7 @@ function show(v){if(v==='home')v='accueil';view=v;const isMain=MAINS.includes(v)
  $('#saveState').textContent='';if(isMain)renderHome();if(v==='pres')renderPres();if(v==='tableur')renderGrid();if(v==='profil')renderProfil()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
 document.addEventListener('click',e=>{const b=e.target.closest('.lnk[data-go]');if(b)show(b.dataset.go)});
-$('#back').onclick=()=>show(MAIN);
+$('#back').onclick=()=>view==='pdf'?pdfQuitter(()=>{resetPdf();show(MAIN)}):show(MAIN);
 $('#docTitle').oninput=e=>{if(view in open){open[view].title=e.target.value;dirty(view)}else if(view==='pdf')PDF.name=e.target.value};
 const timers={};
 function dirty(type){$('#saveState').textContent='Modifié…';clearTimeout(timers[type]);timers[type]=setTimeout(()=>persist(type),1200)}
@@ -802,7 +802,7 @@ async function openFile(f){const n=f.name.toLowerCase(),base=f.name.replace(/\.[
  else if(/\.(docx|doc|txt|md|html?)$/.test(n)){busy('Lecture du document…');const html=await fileToHtml(f);busy(false);newDoc('texte',true,{html},base)}
  else if(/\.(xlsx|xls|ods|csv)$/.test(n)){busy('Lecture du classeur…');const d=await fileToSheet(f);busy(false);if(d)newDoc('tableur',true,d,base)}
  else if(/\.pptx$/.test(n)){busy('Lecture de la présentation…');const d=await fileToPres(f);busy(false);newDoc('pres',true,d,base)}
- else if(/\.pdf$/.test(n)){const r=await addFile(f);openReader(r)}
+ else if(/\.pdf$/.test(n)){const r=await addFile(f);r.src=f._src||null;await openReader(r)}
  else if(f.type.startsWith('image/')){await addFile(f);resetPdf();show('pdf');await pdfImgs([f])}
  else toast('Format non pris en charge')}catch(e){busy(false);toast('Impossible d\u2019ouvrir ce fichier : '+(e.message||e))}}
 async function importFiles(fs){fs=[...fs];if(!fs.length)return;if(fs.length===1)return openFile(fs[0]);for(const f of fs){const k=kindOfName(f.name,f.type);if(['pdf','image','epub'].includes(k))await addFile(f);else await openFile(f)}show('fichiers');toast(fs.length+' fichiers importés')}
@@ -818,12 +818,12 @@ function pick(kinds,multiple=false,accept=''){return new Promise(async res=>{con
  const toFiles=async ids=>Promise.all(ids.map(async id=>{const r=await FS.get(id);return new File([r.blob],r.name,{type:r.blob.type})}));
  $('#sheetB').onclick=async e=>{const inp=e.target.closest('input[data-id]');if(inp&&!multiple){fin(await toFiles([inp.dataset.id]))}if(e.target.id==='pkOk'){const ids=$$('#sheetB input[data-id]:checked').map(i=>i.dataset.id);if(ids.length)fin(await toFiles(ids))}};
  const obs=new MutationObserver(()=>{if($('#sheet').classList.contains('hide')){obs.disconnect();fin(null)}});obs.observe($('#sheet'),{attributes:true})})}
-const resetPdf=()=>{PDF.srcs=[];PDF.pages=[];pdfSel.clear();PDF.name='';PDF.layout=null;PDF.num=false};
+const resetPdf=()=>{PDF.srcs=[];PDF.pages=[];pdfSel.clear();PDF.name='';PDF.layout=null;PDF.num=false;PDF.src=null;PDF.rec=null;PDF.s0=''};
 async function withPdf(fn,multi=false){const fs=await pick(['pdf'],multi);if(!fs)return;await pdfOpen(fs,true);if(!PDF.pages.length)return;await fn()}
 
 /* ---------- lecteur PDF ---------- */
 const RD={id:null,name:'',js:null,cur:1,bytes:null};let rdObs=null,rdVis=null,rdTok=0;
-async function openReader(rec){busy('Ouverture…');try{await pdfLibs();RD.id=rec.id;RD.name=rec.name;RD.bytes=new Uint8Array(await rec.blob.arrayBuffer());RD.js=await pdfjsLib.getDocument({data:RD.bytes.slice()}).promise;RD.blob=rec.blob;
+async function openReader(rec){busy('Ouverture…');try{await pdfLibs();RD.id=rec.id;RD.src=rec.src||null;RD.name=rec.name;RD.bytes=new Uint8Array(await rec.blob.arrayBuffer());RD.js=await pdfjsLib.getDocument({data:RD.bytes.slice()}).promise;RD.blob=rec.blob;
  const p1=await RD.js.getPage(1);const v=p1.getViewport({scale:1});const box=$('#rdPages');box.innerHTML=Array.from({length:RD.js.numPages},(_,i)=>`<div class="pp" data-n="${i+1}" style="aspect-ratio:${v.width}/${v.height}"></div>`).join('');
  rdObs?.disconnect();rdVis?.disconnect();RD.z=1;box.style.setProperty('--z',1);$('#rdZv').textContent='100 %';
  rdObs=new IntersectionObserver(es=>es.forEach(en=>{const t=en.target;if(en.isIntersecting&&!t.dataset.r){t.dataset.r=++rdTok;rdRender(t)}else if(!en.isIntersecting&&RD.z>1&&t.dataset.r){delete t.dataset.r;t.innerHTML=''}}),{root:$('#rdw'),rootMargin:'600px 0px'});
@@ -845,7 +845,7 @@ $('#rdZp').onclick=()=>rdZoom(1.5);$('#rdZm').onclick=()=>rdZoom(1/1.5);$('#rdZv
  w.addEventListener('touchmove',e=>{if(!P||e.touches.length<2)return;if(e.cancelable)e.preventDefault();P.f=Math.max(1/RD.z,Math.min(4/RD.z,D(e.touches)/P.d));box.style.transform='scale('+P.f+')'},{passive:false});
  const fin=e=>{if(!P||e.touches.length>=2)return;const q=P;P=null;box.style.transform='';box.style.transformOrigin='';if(Math.abs(q.f-1)>.04)rdZoom(q.f,q.mx,q.my)};
  w.addEventListener('touchend',fin);w.addEventListener('touchcancel',fin)}
-const rdEngine=async()=>{await pdfOpen([new File([RD.blob],RD.name,{type:'application/pdf'})],true)};
+const rdEngine=async()=>{await pdfOpen([new File([RD.blob],RD.name,{type:'application/pdf'})],true);PDF.src=RD.src;PDF.rec=RD.id};
 $('#rdBar').onclick=async e=>{const a=e.target.closest('[data-r]')?.dataset.r;if(!a)return;
  if(a==='sign'){await rdEngine();openPE(RD.cur-1);setPeMode('sig')}
  if(a==='etxt'){await rdEngine();openPE(RD.cur-1);setPeMode('edit')}
@@ -1126,12 +1126,16 @@ $('#pDocx').onclick=async()=>{busy('Création du fichier Word…');try{const h=P
 async function expPres(fmt){({pptx:()=>$('#pPptx').click(),pdf:()=>$('#pPdf').click(),png:()=>$('#pPng').click(),docx:()=>$('#pDocx').click()})[fmt]?.()}
 
 /* ============ PDF ============ */
-const PDF={srcs:[],pages:[],name:''};let pdfSel=new Set();
+const PDF={srcs:[],pages:[],name:'',src:null,rec:null,s0:''};let pdfSel=new Set();
+/* état du PDF en cours : sert à savoir s'il reste des modifications à enregistrer */
+const pdfSig=()=>PDF.pages.length?JSON.stringify([PDF.pages.map(p=>[p.s,p.i,p.rot,p.notes,(p.items||[]).map(({png,...i})=>i)]),PDF.num||0,PDF.layout||0,PDF.srcs.map(x=>x.form||0)]):'';
+const pdfPropre=()=>{PDF.s0=pdfSig()};
+const pdfModif=()=>PDF.pages.length>0&&pdfSig()!==PDF.s0;
 async function pdfLibs(){await load('pdfjs','pdfw','pdflib');if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw}
-async function pdfOpen(files,replace){busy('Lecture du PDF…');try{await pdfLibs();if(replace){PDF.srcs=[];PDF.pages=[];pdfSel.clear();PDF.name=files[0].name.replace(/\.pdf$/i,'');$('#docTitle').value=PDF.name}
+async function pdfOpen(files,replace){busy('Lecture du PDF…');try{await pdfLibs();if(replace){PDF.srcs=[];PDF.pages=[];PDF.src=null;PDF.rec=null;PDF.layout=null;PDF.num=false;pdfSel.clear();PDF.name=files[0].name.replace(/\.pdf$/i,'');$('#docTitle').value=PDF.name}
  for(const f of files){const bytes=new Uint8Array(await readBuf(f));const js=await pdfjsLib.getDocument({data:bytes.slice()}).promise;const si=PDF.srcs.push({kind:'pdf',bytes,js})-1;for(let i=0;i<js.numPages;i++)PDF.pages.push({id:uid8(),s:si,i,rot:0,notes:[]})}
- busy(false);renderPdf()}catch(e){busy(false);toast('PDF illisible : '+(e.message||e))}}
-async function pdfImgs(files){busy('Ajout des images…');await pdfLibs();for(const f of files){const u=await shrinkImg(f,2000);const im=await new Promise(r=>{const x=new Image();x.onload=()=>r(x);x.src=u});const si=PDF.srcs.push({kind:'img',url:u,w:im.width,h:im.height})-1;PDF.pages.push({id:uid8(),s:si,i:0,rot:0,notes:[]})}if(!PDF.name)PDF.name='Images';busy(false);renderPdf()}
+ if(replace)pdfPropre();busy(false);renderPdf()}catch(e){busy(false);toast('PDF illisible : '+(e.message||e))}}
+async function pdfImgs(files){const vide=!PDF.pages.length;busy('Ajout des images…');await pdfLibs();for(const f of files){const u=await shrinkImg(f,2000);const im=await new Promise(r=>{const x=new Image();x.onload=()=>r(x);x.src=u});const si=PDF.srcs.push({kind:'img',url:u,w:im.width,h:im.height})-1;PDF.pages.push({id:uid8(),s:si,i:0,rot:0,notes:[]})}if(!PDF.name)PDF.name='Images';if(vide)pdfPropre();busy(false);renderPdf()}
 $('#fOpen').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)pdfOpen(f,true)};
 $('#fAdd').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)pdfOpen(f,false)};
 $('#fImgs').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)pdfImgs(f)};
@@ -1154,7 +1158,7 @@ const need=()=>{if(!PDF.pages.length){toast('Ouvre d\u2019abord un PDF');return 
 $('#fSelAll').onclick=()=>{if(pdfSel.size===PDF.pages.length)pdfSel.clear();else PDF.pages.forEach(p=>pdfSel.add(p.id));renderPdf()};
 $('#fRot').onclick=()=>{if(!need())return;targets().forEach(p=>p.rot=(p.rot+90)%360);renderPdf()};
 $('#fDelSel').onclick=()=>{if(!pdfSel.size){toast('Sélectionne des pages (clique dessus)');return}PDF.pages=PDF.pages.filter(p=>!pdfSel.has(p.id));pdfSel.clear();renderPdf()};
-$('#fClear').onclick=()=>{PDF.srcs=[];PDF.pages=[];pdfSel.clear();PDF.name='';renderPdf()};
+$('#fClear').onclick=()=>pdfQuitter(()=>{resetPdf();renderPdf()});
 $('#fNote').onclick=async()=>{if(!need())return;const v=await ask('Annoter',[{id:'t',label:'Texte de l\u2019annotation',type:'textarea'},{id:'pos',label:'Position',type:'select',value:'top',options:[['top','En haut'],['bottom','En bas']]}],'Ajouter',pdfSel.size?`Sur ${pdfSel.size} page(s) sélectionnée(s)`:'Sur toutes les pages');if(!v||!v.t.trim())return;targets().forEach(p=>p.notes.push({k:'note',t:v.t.trim(),pos:v.pos}));renderPdf();toast('Annotation ajoutée : elle sera intégrée à l\u2019enregistrement')};
 $('#fMark').onclick=async()=>{if(!need())return;const v=await ask('Filigrane',[{id:'t',label:'Texte',value:'CONFIDENTIEL'}],'Ajouter');if(!v||!v.t.trim())return;targets().forEach(p=>p.notes.push({k:'mark',t:v.t.trim()}));renderPdf();toast('Filigrane ajouté à l\u2019enregistrement')};
 $('#fNum').onclick=()=>{if(!need())return;PDF.num=!PDF.num;toast(PDF.num?'Les pages seront numérotées à l\u2019enregistrement':'Numérotation retirée')};
@@ -1199,7 +1203,34 @@ async function buildPdf(pages){await pdfLibs();const {PDFDocument,degrees,rgb,St
  return out.save()}
 function wrap(t,f,sz,max){const out=[];for(const para of t.split('\n')){let line='';for(const w of para.split(' ')){const tr=line?line+' '+w:w;if(f.widthOfTextAtSize(tr,sz)>max&&line){out.push(line);line=w}else line=tr}out.push(line)}return out}
 function toJpeg(u){return new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);r(c.toDataURL('image/jpeg',.9))};im.src=u})}
-$('#fSave').onclick=async()=>{if(!need())return;busy('Création du PDF…');try{const b=await buildPdf(PDF.pages);busy(false);await saveFile(fname(PDF.name||'document')+'.pdf',new Blob([b],{type:'application/pdf'}))}catch(e){busy(false);toast('Erreur : '+e.message)}};
+/* ---------- enregistrer le PDF modifié ---------- */
+const pdfNom=()=>fname(PDF.name||'document')+'.pdf';
+async function pdfFait(){busy('Création du PDF…');try{return new Blob([await buildPdf(PDF.pages)],{type:'application/pdf'})}catch(e){toast('Erreur : '+e.message);return null}finally{busy(false)}}
+/* revient à la lecture du document, avec les modifications */
+async function pdfRelire(rec){const n=RD.cur;$('#pe').classList.add('hide');await openReader(rec);$(`#rdPages .pp[data-n="${n}"]`)?.scrollIntoView({block:'start'})}
+async function pdfCopie(apres){const b=await pdfFait();if(!b)return;pdfPropre();$('#pe').classList.add('hide');if(view==='pdf')renderPdf();if(apres){const f=new File([b],pdfNom(),{type:b.type});await addFile(f);if(NATIF)await download(pdfNom(),b);else toast('Enregistré dans « Mes fichiers »');apres();return}await saveFile(pdfNom(),b)}
+async function pdfOriginal(apres){const b=await pdfFait();if(!b)return;const src=PDF.src;busy('Enregistrement…');let r='erreur';try{r=NATIF.remplacer(src,await blobB64(b))}catch{}busy(false);
+ const rec={id:PDF.rec||uid8(),name:RD.name||pdfNom(),kind:'pdf',size:b.size,updated:Date.now(),blob:b};await FS.put(rec).catch(()=>{});rec.src=src;pdfPropre();
+ if(r==='ok'){toast('Enregistré : ton fichier « '+rec.name+' » est modifié',5000);if(apres)apres();else pdfRelire(rec);return}
+ /* l'appli d'où vient le fichier refuse qu'on le modifie : copie dans Téléchargements */
+ const c=await natif('enregistrer',b,rec.name);if(!apres)await pdfRelire(rec);else apres();
+ sheet(`<h3>Copie enregistrée</h3><p>${c==='ok'?'L\u2019appli d\u2019où vient ton fichier ne laisse pas modifier l\u2019original. Ta version modifiée est dans Téléchargements \u203a Suite VIP.':'L\u2019original n\u2019a pas pu être modifié. Ta version modifiée est gardée dans Suite VIP, onglet Fichiers.'}</p><button class="big" id="cpOk">D\u2019accord</button>`);$('#sheetB').onclick=e=>{if(e.target.closest('#cpOk'))closeSheet()}}
+const oOrig=()=>PDF.src&&NATIF?opt('orig','Enregistrer dans mon fichier','download','c-green'):'';
+function pdfEnregistrer(){if(!oOrig())return pdfCopie();
+ sheet(`<h3>Enregistrer</h3><p>${esc(RD.name)}</p>`+oOrig()+opt('copie','Enregistrer une copie à côté','folder'));
+ $('#sheetB').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();a==='orig'?pdfOriginal():pdfCopie()}}
+/* avant de fermer : demande s'il reste des modifications */
+function pdfQuitter(suite){if(!pdfModif())return suite();
+ sheet('<h3>Enregistrer tes modifications ?</h3><p>Tu as modifié ce document.</p>'+oOrig()+opt('copie',oOrig()?'Enregistrer une copie à côté':'Enregistrer',oOrig()?'folder':'download',oOrig()?'c-blue':'c-green')+opt('non','Ne pas enregistrer','trash','c-red',' danger')+opt('reste','Continuer à modifier','edit','c-gray'));
+ $('#sheetB').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();if(a==='orig')pdfOriginal(suite===peFerme?null:suite);if(a==='copie')pdfCopie(suite===peFerme?null:suite);if(a==='non'){resetPdf();suite()}}}
+function peFerme(){$('#pe').classList.add('hide');if(view==='pdf')renderPdf()}
+$('#fSave').onclick=()=>{if(need())pdfEnregistrer()};
+addEventListener('beforeunload',e=>{if(pdfModif())e.preventDefault()});
+/* bouton Retour d'Android : ferme ce qui est ouvert, étape par étape. Renvoie false quand il n'y a plus rien à fermer. */
+window.suiteVIPRetour=()=>{const v=q=>!$(q).classList.contains('hide');
+ if(v('#busy'))return true;if(v('#modal')){$('#mCancel')?.click();return true}if(v('#sheet')){closeSheet();return true}
+ if(v('#sig')){sigDone(null);return true}if(v('#scan')){$('#scX').click();return true}if(v('#pe')){$('#peBack').click();return true}
+ if(!MAINS.includes(view)){$('#back').click();return true}if(view!=='accueil'){show('accueil');return true}return false};
 $('#fSplit').onclick=async()=>{if(!pdfSel.size){toast('Clique sur les pages à extraire');return}busy('Extraction…');try{const b=await buildPdf(PDF.pages.filter(p=>pdfSel.has(p.id)));busy(false);await saveFile(fname(PDF.name||'document')+' (extrait).pdf',new Blob([b],{type:'application/pdf'}))}catch(e){busy(false);toast('Erreur : '+e.message)}};
 $('#fProt').onclick=async()=>{if(!need())return;const v=await ask('Protéger par mot de passe',[{id:'p',label:'Mot de passe',type:'password'},{id:'q',label:'Confirmer',type:'password'}],'Protéger','Le PDF demandera ce mot de passe à l\u2019ouverture. Les pages sont enregistrées en image haute qualité.');if(!v)return;if(!v.p||v.p!==v.q){toast('Les mots de passe ne correspondent pas');return}
  busy('Protection du PDF…');try{const bytes=await buildPdf(PDF.pages);const b=await rasterPdf(bytes,2,.9,{userPassword:v.p,ownerPassword:v.p+'#own',userPermissions:['print']});
@@ -1353,7 +1384,7 @@ function edMode(){const on=peMode==='edit';$('.pew').classList.toggle('ed',on);$
  if(on){const p=PDF.pages[peI];if(p&&p.segs&&!p.segs.length)toast('Pas de texte modifiable sur cette page : c\u2019est sûrement un scan ou une photo. Utilise « Texte » pour écrire dessus.',6000)}}
 $('#fEdit').onclick=()=>{if(!need())return;const i=PDF.pages.findIndex(p=>pdfSel.has(p.id));openPE(i<0?0:i);setPeMode('edit')};
 $('#peUndo').onclick=()=>{const p=PDF.pages[peI];if(!p.items.length){toast('Rien à annuler sur cette page');return}p.items.pop();peSel=null;peItems()};
-$('#peSave').onclick=()=>{$('#pe').classList.add('hide');renderPdf();$('#fSave').click()};
+$('#peSave').onclick=()=>{if(!pdfModif()){toast('Aucune modification à enregistrer');return}pdfEnregistrer()};
 function peItems(){const p=PDF.pages[peI];const k=peP.clientWidth/peW;peP.querySelectorAll('.it').forEach(x=>x.remove());
  peP.querySelectorAll('svg,.sg').forEach(x=>x.remove());edDraw(p,k);const dr=p.items.filter(i=>i.k==='draw');if(dr.length){const ns='http://www.w3.org/2000/svg';const sv=document.createElementNS(ns,'svg');sv.setAttribute('viewBox','0 0 1 1');sv.setAttribute('preserveAspectRatio','none');sv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   for(const it of dr){const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',it.pts.map(q=>q.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',it.c||'#0b2a8a');pl.setAttribute('stroke-width',it.w*k);pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('vector-effect','non-scaling-stroke');sv.appendChild(pl)}peP.appendChild(sv)}
@@ -1388,7 +1419,7 @@ $('#peSm').onclick=()=>{if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche
 $('#peLg').onclick=()=>{if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}const e=edSet(g,{});edSet(g,{size:Math.max(4,Math.min(90,e.size*1.1))});peItems();return}const it=peIt();if(!it)return;if(it.k==='sig')it.w=Math.min(.9,it.w*1.15);else it.size=Math.min(72,Math.round(it.size*1.15*10)/10);peItems()};
 $('#peDel').onclick=()=>{const p=PDF.pages[peI];if(peMode==='edit'){const g=edSeg();if(!g){toast('Touche d\u2019abord une ligne');return}edSet(g,{text:''});peItems();return}let i=p.items.findIndex(x=>x.id===peSel);if(i<0&&peMode==='draw'){i=p.items.map(x=>x.k).lastIndexOf('draw')}if(i<0){toast('Touche d\u2019abord un élément');return}p.items.splice(i,1);peSel=null;peItems()};
 $('#pePrev').onclick=()=>{if(peI>0){peI--;peSel=null;peSeg=null;drawPE().then(edMode)}};$('#peNext').onclick=()=>{if(peI<PDF.pages.length-1){peI++;peSel=null;peSeg=null;drawPE().then(edMode)}};
-$('#peBack').onclick=()=>{$('#pe').classList.add('hide');renderPdf();const n=PDF.pages.reduce((a,p)=>a+(p.items?.length||0),0);if(n)toast('Pense à « Enregistrer PDF » pour garder tes ajouts',4500)};
+$('#peBack').onclick=()=>{if(view==='pdf'){peFerme();if(pdfModif())toast('Pense à « Enregistrer PDF » pour garder tes ajouts',4500)}else pdfQuitter(peFerme)};
 document.addEventListener('keydown',e=>{if($('#pe').classList.contains('hide')||!$('#modal').classList.contains('hide'))return;if(e.target.closest?.('.edi'))return;if((e.key==='Delete'||e.key==='Backspace')&&peSel){e.preventDefault();$('#peDel').click()}});
 addEventListener('resize',()=>{if(!$('#pe').classList.contains('hide')&&!peP.querySelector('.edi'))peItems()});
 $('#fSign').onclick=()=>{const i=PDF.pages.findIndex(p=>pdfSel.has(p.id));openPE(i<0?0:i)};
@@ -1589,8 +1620,8 @@ show('accueil');
   if(fs.length)await importFiles(fs);else toast('Rien à ouvrir dans ce partage')}
 }catch(e){toast('Impossible de recevoir le fichier partagé')}})();
 window.suiteVIPRecevoir=async()=>{try{const l=JSON.parse(NATIF.fichiersRecus()||'[]');if(!l.length)return;busy('Ouverture…');const fs=[];
- for(const x of l){const r=await fetch(x.url);if(!r.ok)throw new Error('lecture');const b=await r.blob();fs.push(new File([b],x.nom,{type:x.type||b.type}))}
- busy(false);await importFiles(fs)}catch(e){busy(false);toast('Impossible d\u2019ouvrir le fichier reçu')}};
+ for(const x of l){const r=await fetch(x.url);if(!r.ok)throw new Error('lecture');const b=await r.blob();const f=new File([b],x.nom,{type:x.type||b.type});if(typeof NATIF.remplacer==='function')f._src=x.url.split('/').pop();fs.push(f)}
+ busy(false);pdfQuitter(()=>{$('#pe').classList.add('hide');importFiles(fs)})}catch(e){busy(false);toast('Impossible d\u2019ouvrir le fichier reçu')}};
 if(NATIF)suiteVIPRecevoir();
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files?.length)return;const fs=[];for(const h of p.files)fs.push(await h.getFile());importFiles(fs)});
 }

@@ -125,7 +125,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        // la page ferme d'abord ce qui est ouvert (et demande s'il faut enregistrer)
+        web.evaluateJavascript("window.suiteVIPRetour?suiteVIPRetour():false", v -> {
+            if ("true".equals(v)) return;
+            if (web.canGoBack()) web.goBack(); else finish();
+        });
     }
 
     /* ---------- fichiers reçus (« Ouvrir avec » / « Partager ») ---------- */
@@ -208,6 +212,46 @@ public class MainActivity extends Activity {
                 enAttente.clear();
             }
             return r.toString();
+        }
+
+        /** Enregistrer par-dessus le fichier ouvert avec « Ouvrir avec ». "ok", "refus" (lecture seule) ou "erreur" */
+        @JavascriptInterface
+        public String remplacer(String id, String base64) {
+            Uri u;
+            synchronized (enAttente) { u = servis.get(id); }
+            if (u == null) return "refus";
+            byte[] d, avant;
+            try {
+                d = Base64.decode(base64, Base64.DEFAULT);
+                avant = lire(u);
+            } catch (Exception | OutOfMemoryError e) { return "erreur"; }
+            if (d.length == 0) return "erreur";
+            try {
+                ecrire(u, d);
+                if (java.util.Arrays.equals(d, lire(u))) return "ok";
+            } catch (SecurityException | java.io.FileNotFoundException | UnsupportedOperationException e) {
+                return "refus";
+            } catch (Exception ignored) { }
+            // écriture incomplète : on remet le fichier comme avant
+            try { ecrire(u, avant); } catch (Exception ignored) { }
+            return "erreur";
+        }
+
+        private byte[] lire(Uri u) throws java.io.IOException {
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] t = new byte[65536];
+                for (int n; (n = in.read(t)) > 0; ) o.write(t, 0, n);
+                return o.toByteArray();
+            }
+        }
+
+        private void ecrire(Uri u, byte[] d) throws java.io.IOException {
+            try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                if (o == null) throw new java.io.FileNotFoundException();
+                o.write(d);
+                o.flush();
+            }
         }
 
         /** Enregistrer un fichier dans « Téléchargements » */
