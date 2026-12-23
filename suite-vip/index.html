@@ -230,25 +230,25 @@ claude-header{display:block}
 .scp button{border:0;background:none;width:36px;height:36px;border-radius:3px}
 .pg[draggable=true]{cursor:grab}.pg.drop{outline:3px dashed var(--ink)}
 /* ===== Suite VIP v2 : look appli mobile ===== */
-:root{--bg:light-dark(#f4f5f9,#111216);--card:light-dark(#ffffff,#1c1d23);--ink:light-dark(#14151a,#eceef3);--mute:light-dark(#646876,#a3a7b4);--line:light-dark(#e3e5ec,#2c2e36);--soft:light-dark(#eef0f6,#191a20);--con:light-dark(#e6e8ef,#0b0c0f);--pri:#2f54eb;--pri2:light-dark(#e8edff,#1e2547);--gold:#f5b700;--acc:#2f54eb;--accink:#fff;--nav:64px}
+:root{--bg:light-dark(#f4f5f9,#111216);--card:light-dark(#ffffff,#1c1d23);--ink:light-dark(#14151a,#eceef3);--mute:light-dark(#646876,#a3a7b4);--line:light-dark(#e3e5ec,#2c2e36);--soft:light-dark(#eef0f6,#191a20);--con:light-dark(#e6e8ef,#0b0c0f);--pri:#2f54eb;--pri2:light-dark(#e8edff,#1e2547);--gold:#f5b700;--acc:#2f54eb;--accink:#fff;--nav:64px;--prit:light-dark(#2f54eb,#8fa6ff);--h1:#2f54eb;--h2:#1b2f99;--band:var(--card);--bandink:var(--ink)}
 body{font:15px/1.45 'Hanken Grotesk',system-ui,sans-serif;background:var(--bg)}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bar{display:flex;align-items:center;gap:8px;height:calc(58px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:var(--card);border-bottom:1px solid var(--line);flex:none;position:relative;z-index:5}
+.bar{display:flex;align-items:center;gap:8px;height:calc(58px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:var(--band);color:var(--bandink);border-bottom:1px solid var(--line);flex:none;position:relative;z-index:5}
 .ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;flex:none}
-.ib svg{width:24px;height:24px}.ib:hover{background:var(--soft)}
+.ib svg{width:24px;height:24px}.ib:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .logo{display:flex;align-items:baseline;gap:5px;font-size:21px;letter-spacing:-.01em;padding-left:4px;flex:none}
 .logo b{font-weight:700}.logo span{font-weight:700;background:var(--gold);color:#14151a;font-size:13px;padding:2px 7px;border-radius:6px;transform:translateY(-2px)}
 .bar h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 #docTitle{flex:1 1 120px;max-width:none;font-size:17px;font-weight:700;border:1px solid transparent;border-radius:8px;padding:6px 8px;background:none}
-#docTitle:focus{border-color:var(--line);background:var(--soft)}
-#saveState{font-size:12px;color:var(--mute)}
-.cl{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--pri2);color:var(--pri);border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700}
+#docTitle:focus{border-color:var(--line);background:var(--soft);color:var(--ink)}
+#saveState{font-size:12px;color:inherit;opacity:.75}
+.cl{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--pri2);color:var(--prit);border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700}
 .cl svg{width:18px;height:18px;fill:currentColor;stroke:none}
 @media(max-width:520px){.cl span{display:none}.cl{padding:0 11px}}
 main{background:var(--bg)}
 .scr{overflow:auto;padding-bottom:calc(var(--nav) + 24px + env(safe-area-inset-bottom,0px))}
 .pad{padding:16px max(16px,env(safe-area-inset-left,0px)) 0;max-width:980px;margin:0 auto;width:100%}
-.hero2{background:linear-gradient(160deg,#2f54eb,#1b2f99);color:#fff;padding:22px max(16px,env(safe-area-inset-left,0px)) 26px;border-radius:0 0 26px 26px}
+.hero2{background:linear-gradient(160deg,var(--h1),var(--h2));color:#fff;padding:22px max(16px,env(safe-area-inset-left,0px)) 26px;border-radius:0 0 26px 26px}
 .hero2>*{max-width:948px;margin-left:auto;margin-right:auto}
 .hi{margin:0 auto;opacity:.8;font-size:15px}.ht{margin:2px auto 16px;font-size:clamp(24px,5vw,32px);line-height:1.15}
 .srch{display:flex;align-items:center;gap:10px;background:#fff;color:#14151a;border-radius:14px;height:50px;padding:0 14px;box-shadow:0 6px 20px #0a1a6a33}
@@ -265,10 +265,10 @@ main{background:var(--bg)}
 [class*=' c-'],[class^='c-']{background:color-mix(in srgb,currentColor 13%,transparent)}
 .f-pdf{background:#e5322d}.f-doc{background:#2b5fd9}.f-xls{background:#1f8a4c}.f-ppt{background:#d9541e}.f-img{background:#8e44ad}.f-epub{background:#2a9d8f}.f-txt{background:#5f6470}.f-qr{background:#14151a}
 .openbig{display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px dashed var(--line);border-radius:18px;padding:14px 16px;margin-top:16px;cursor:pointer}
-.openbig>svg{width:30px;height:30px;color:var(--pri);flex:none}.openbig span{display:flex;flex-direction:column}.openbig small{color:var(--mute)}
+.openbig>svg{width:30px;height:30px;color:var(--prit);flex:none}.openbig span{display:flex;flex-direction:column}.openbig small{color:var(--mute)}
 .sech{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 8px;gap:10px}
 .sech h3{margin:0;font-size:18px}
-.lnk{border:0;background:none;color:var(--pri);font-weight:700;padding:8px 4px;cursor:pointer}
+.lnk{border:0;background:none;color:var(--prit);font-weight:700;padding:8px 4px;cursor:pointer}
 .sech select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:15px}
 .list{background:var(--card);border-radius:18px;overflow:hidden}
 .fr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line)}
@@ -291,8 +291,8 @@ main{background:var(--bg)}
 .nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding:0 max(6px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px);background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:20}
 .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mute);height:100%;justify-content:center}
 .nav button svg{width:24px;height:24px}
-.nav button.on{color:var(--pri);font-weight:700}
-.nav .fab{width:58px;height:58px;border-radius:50%;background:var(--pri);color:#fff;justify-self:center;margin-top:-26px;box-shadow:0 8px 18px #2f54eb66;flex:none}
+.nav button.on{color:var(--prit);font-weight:700}
+.nav .fab{width:58px;height:58px;border-radius:50%;background:var(--pri);color:#fff;justify-self:center;margin-top:-26px;box-shadow:0 8px 18px color-mix(in srgb,var(--pri) 40%,transparent);flex:none}
 .nav .fab svg{width:28px;height:28px}
 body.sub .nav{display:none}
 .sheetw{position:fixed;inset:0;background:#0007;z-index:58;display:flex;align-items:flex-end;justify-content:center}
@@ -337,8 +337,44 @@ body.sub .nav{display:none}
 #toast{border-radius:14px;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px))}
 .pdfw,.desk,.stw{background:var(--con)}
 .pg{border-radius:14px;background:var(--card)}
+:root[data-couleur] .bar{border-bottom-color:transparent}
+:root[data-couleur] .pcard.vip{background:linear-gradient(135deg,var(--h1),var(--h2))}
+/* thèmes */
+.thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:0 0 14px}
+.thc{border:2px solid var(--line);border-radius:14px;background:none;padding:6px;display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:13px;font-weight:600;text-align:center;color:var(--ink)}
+.thc[aria-pressed=true]{border-color:var(--prit);box-shadow:0 0 0 1px var(--prit)}
+.thc i{display:block;height:66px;border-radius:9px;overflow:hidden;position:relative;background:var(--f)}
+.thc i::before{content:"";position:absolute;inset:0 0 auto;height:24px;background:var(--a);border-bottom:3px solid var(--t)}
+.thc i::after{content:"";position:absolute;left:8px;right:8px;bottom:8px;height:22px;border-radius:6px;background:linear-gradient(90deg,var(--p) 34%,var(--s) 0)}
+.thr{display:block;margin:0 4px 14px;font-weight:600;font-size:14px}
+.thr input{display:block;width:100%;height:34px;margin:6px 0 0;appearance:none;-webkit-appearance:none;border-radius:17px;border:1px solid var(--line);touch-action:none}
+.thr input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #14151a;box-shadow:0 2px 6px #0006}
+#thH{background:linear-gradient(90deg,hsl(0 70% 45%),hsl(60 70% 45%),hsl(120 70% 45%),hsl(180 70% 45%),hsl(240 70% 45%),hsl(300 70% 45%),hsl(360 70% 45%))}
+#thL{background:linear-gradient(90deg,#222,var(--pri),#ddd)}
+.thd{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 4px 6px;font-weight:600}.thd input{width:24px;height:24px;accent-color:var(--pri)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
+</style>
+<script>
+/* Thèmes de couleurs : les mêmes que PDF VIP. Tout est calculé à partir de quelques couleurs, et la lisibilité est garantie. */
+const TH=(()=>{const B='#ffffff',N='#000000',K='suitevip.theme';
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+ const lum=h=>{const v=rgb(h).map(x=>x/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+ const ct=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+ const lis=(c,fond,vers,m=4.5)=>{for(let i=0;i<=40;i++){const r=mix(c,vers,i/40);if(ct(r,fond)>=m)return r}return vers};
+ const L={'Bleu VIP':['#17336b','#1f4e9e','#f5b53d'],'Émeraude':['#0f4a3c','#177a5f','#f2c14e'],'Bordeaux':['#5a1528','#9a2643','#f0b65a'],'Violet':['#3b2470','#6540b5','#f2a65a'],'Terracotta':['#7a3214','#b5501f','#ffd27a'],'Rose':['#8a1f57','#c22f7c','#ffd1e6'],'Lagon':['#0b4a5e','#0e7490','#7fe3d4'],'Ardoise':['#2b323d','#4a5668','#9fb3cc'],'Nuit bleue':['#10182b','#3e7be0','#f5b53d','#1a2130'],'Noir et or':['#0c0c0d','#a87914','#f2c14e','#1b1b1d'],'Forêt de nuit':['#0c1f19','#2a8c68','#8fe0b4','#17231f'],'Violet de nuit':['#180f2c','#8557e0','#f2a65a','#211b30']};
+ const perso=(c,s)=>[mix(c,N,s?.72:.38),c,'#f5b53d',s?mix('#1b1d22',c,.07):null];
+ function calc([ba,ac,or,fond]){ba=lis(ba,'#e6ecf5',N,5);ac=lis(ac,B,N);const v={'--band':ba,'--bandink':mix(ba,B,.92),'--pri':ac,'--acc':ac,'--accink':B,'--gold':lis(or,'#14151a',B,6),'--h1':mix(ba,ac,fond?.35:.55),'--h2':ba};
+  if(!fond)Object.assign(v,{'--bg':mix('#f4f5f9',ac,.05),'--card':B,'--ink':mix('#14151a',ac,.1),'--mute':lis(mix('#5b6072',ac,.1),mix('#f4f5f9',ac,.1),N),'--line':mix('#e0e2ea',ac,.08),'--soft':mix('#eef0f6',ac,.07),'--con':mix('#e2e4ec',ac,.09),'--pri2':mix(B,ac,.13),'--prit':lis(ac,mix(B,ac,.13),N)});
+  else{const m=t=>mix(fond,B,t),p2=mix(m(.06),ac,.32);Object.assign(v,{'--bg':fond,'--card':m(.06),'--ink':'#e9edf4','--mute':'#aeb7c6','--line':m(.15),'--soft':m(.1),'--con':mix(fond,N,.35),'--pri2':p2,'--prit':lis(mix(ac,B,.4),p2,B)})}
+  return v}
+ const lire=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return {}}};
+ let cur=lire();const def=t=>t.c?perso(t.c,t.s):L[t.n];
+ function poser(t,garder){const r=document.documentElement,d=def(t);[...r.style].filter(k=>k.startsWith('--')).forEach(k=>r.style.removeProperty(k));
+  let bar;if(d){const v=calc(d);for(const k in v)r.style.setProperty(k,v[k]);r.dataset.theme=d[3]?'dark':'light';r.dataset.couleur='1';bar=v['--band']}else{delete r.dataset.theme;delete r.dataset.couleur;bar=matchMedia('(prefers-color-scheme:dark)').matches?'#1c1d23':'#ffffff'}
+  document.querySelector('meta[name=theme-color]').content=bar;cur=t;if(garder)try{localStorage.setItem(K,JSON.stringify(t))}catch{}}
+ poser(cur);return {L,calc,def,poser,get cur(){return cur}}})();
+</script></head><body>
 
 <header class="bar" id="bar">
   <button class="ib hide" id="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -382,7 +418,8 @@ body.sub .nav{display:none}
 <!-- PROFIL -->
 <section class="view scr hide" id="v-profil">
   <div class="pad">
-    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v5</span></div>
+    <div class="pcard vip"><div><b>Suite VIP</b><small>Toutes les fonctions débloquées · gratuit · sans publicité</small></div><span class="ver" id="ver">v6</span></div>
+    <div class="pcard"><div><b>Thème et couleurs</b><small id="thNow">D’origine</small></div><div class="col"><button class="btn2" id="thBtn">Changer</button></div></div>
     <div class="pcard"><div><b>Ma signature</b><small>Utilisée par « Remplir et signer »</small><div id="sigPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="sigEdit">Dessiner</button><button class="btn2 ghost2" id="sigDel">Effacer</button></div></div>
     <div class="pcard"><div><b>Mes initiales</b><small>Pour parapher chaque page</small><div id="iniPrev" class="sigprev"></div></div><div class="col"><button class="btn2" id="iniEdit">Dessiner</button></div></div>
     <div class="pcard"><div><b>Stockage</b><small id="stor">—</small></div></div>
@@ -1444,6 +1481,17 @@ function setPeMode(m){$(`.petb [data-m="${m}"]`)?.click()}
 async function renderProfil(){const s=getSig(),i=getIni();$('#sigPrev').innerHTML=s?`<img src="${esc(s)}" alt="Signature">`:'<small>Pas encore de signature</small>';$('#iniPrev').innerHTML=i?`<img src="${esc(i)}" alt="Initiales">`:'<small>Pas encore d\u2019initiales</small>';
  const fs=await FS.all();const tot=fs.reduce((a,r)=>a+(r.size||0),0);const docs=await store.list();$('#stor').textContent=`${fs.length} fichier${fs.length>1?'s':''} (${sz(tot)}) et ${docs.length} document${docs.length>1?'s':''} Word, Excel ou PowerPoint`;
  $('#aiState').textContent=AIOK?'Disponible : résumer, paraphraser, corriger, traduire, lire le texte d\u2019une photo.':'Disponible seulement quand l\u2019appli est ouverte dans Claude.'}
+/* choix du thème */
+const thNom=()=>TH.cur.c?'Ma couleur'+(TH.cur.s?' (sombre)':''):TH.cur.n||'D\u2019origine';$('#thNow').textContent=thNom();
+const hsl=(h,l)=>{const s=.68,a=s*Math.min(l,1-l);return '#'+[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')}).join('')};
+$('#thBtn').onclick=()=>{const c0=TH.cur;let H=c0.h??215,Lu=c0.l??40,S=!!c0.s;
+ const carte=(n,v)=>`<button class="thc" data-th="${esc(n)}"><i style="--a:${v[0]};--t:${v[1]};--f:${v[2]};--p:${v[3]};--s:${v[4]}"></i>${esc(n)}</button>`;
+ const mini=d=>{const v=TH.calc(d);return [v['--band'],v['--gold'],v['--bg'],v['--pri'],v['--card']]};
+ sheet('<h3>Thème et couleurs</h3><p>Touche un thème pour l\u2019essayer tout de suite. Tes documents gardent toujours leurs vraies couleurs.</p><div class="thg">'+carte('D\u2019origine',['#2f54eb','#f5b700','#f4f5f9','#2f54eb','#ffffff'])+Object.entries(TH.L).map(([n,d])=>carte(n,mini(d))).join('')+`</div><h3>Ma propre couleur</h3><p>Fais glisser pour choisir ta couleur.</p><label class="thr">Couleur<input type="range" id="thH" min="0" max="360" value="${H}"></label><label class="thr">Plus foncé ou plus clair<input type="range" id="thL" min="15" max="65" value="${Lu}"></label><label class="thd"><input type="checkbox" id="thS"${S?' checked':''}>Version sombre</label><button class="big" id="thOk">Terminé</button>`);
+ const maj=()=>{$('#thNow').textContent=thNom();$$('#sheetB [data-th]').forEach(b=>b.setAttribute('aria-pressed',!TH.cur.c&&b.dataset.th===thNom()))};maj();
+ const mien=()=>{TH.poser({c:hsl(+$('#thH').value,$('#thL').value/100),h:+$('#thH').value,l:+$('#thL').value,s:$('#thS').checked},true);maj()};
+ $('#thH').oninput=$('#thL').oninput=$('#thS').onchange=mien;
+ $('#sheetB').onclick=e=>{if(e.target.closest('#thOk'))return closeSheet();const b=e.target.closest('[data-th]');if(!b)return;const n=b.dataset.th;TH.poser(TH.L[n]?{n}:{},true);maj()}};
 $('#sigEdit').onclick=async()=>{await sigPad('atelier.sig');renderProfil()};$('#iniEdit').onclick=async()=>{await sigPad('suitevip.ini');renderProfil()};
 $('#sigDel').onclick=()=>{try{localStorage.removeItem('atelier.sig')}catch{}renderProfil();toast('Signature effacée')};
 (async()=>{const s=await use('sample');AIOK=!!s;$('#aiBtn').classList.toggle('hide',!AIOK);renderTools();renderQuick()})();
