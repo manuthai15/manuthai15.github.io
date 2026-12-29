@@ -42,6 +42,15 @@ class Actions2:
     # ------------------------------------------------------------ mises à jour (seulement quand on clique)
     PUBLICATION = "https://api.github.com/repos/manuthai15/manuthai15.github.io/releases/tags/pdf-vip-windows"
 
+    INSTALLATEUR = "https://github.com/manuthai15/manuthai15.github.io/releases/download/pdf-vip-windows/Installer-PDF-VIP.exe"
+
+    def _maj_ratee(self, titre, raison):
+        """Dit la vraie raison, et propose de passer par le navigateur."""
+        raison = (raison.decode("utf-8", "replace") if isinstance(raison, bytes) else str(raison)).strip()[:300] or "raison inconnue"
+        self.noter(f"Mise à jour : {titre} {raison}")
+        if self.confirmer(titre, f"Raison : {raison}\n\nTu peux télécharger la dernière version avec ton navigateur. Ensuite, ferme PDF VIP et ouvre le fichier téléchargé.", "Télécharger avec le navigateur"):
+            QDesktopServices.openUrl(QUrl(self.INSTALLATEUR))
+
     def mise_a_jour(self):
         import hashlib
         from app import VERSION
@@ -50,25 +59,38 @@ class Actions2:
         try:
             r = json.loads(sortie) if code == 0 else None
             nouvelle, fichier = derniere_version(r)
-        except Exception:
-            return self.alerte("Impossible de vérifier. Regarde si tu es connecté à internet, puis réessaie.")
+        except Exception as x:
+            return self._maj_ratee("La vérification n'a pas marché", sortie if code else f"réponse inattendue de GitHub ({x!r})")
         if tuple(map(int, nouvelle.split("."))) <= tuple(map(int, VERSION.split("."))):
             return self.alerte(f"Tu as déjà la dernière version ({VERSION}).")
         if not self.confirmer(f"La version {nouvelle} est disponible", f"Tu as la {VERSION}. Je la télécharge ({fichier['size'] / 1e6:.0f} Mo), puis le logiciel se ferme et s'installe. Tes documents ouverts te seront proposés à l'enregistrement.", "Mettre à jour"):
             return
         c = os.path.join(tempfile.mkdtemp(), "Installer-PDF-VIP.exe")
         with self.attente():
-            code, _ = self._telecharger(fichier["browser_download_url"], c)
+            code, sortie = self._telecharger(fichier["browser_download_url"], c)
         try:
             with open(c, "rb") as f:
                 bon = "sha256:" + hashlib.sha256(f.read()).hexdigest() == fichier["digest"]
         except OSError:
             bon = False
         if code or not bon:
-            return self.alerte("Le téléchargement est incomplet. Rien n'a changé, réessaie plus tard.")
+            return self._maj_ratee("Le téléchargement est incomplet. Rien n'a changé.", sortie if code else "le fichier reçu n'est pas celui attendu")
         if self.close():
             import subprocess
             subprocess.Popen([c, "/SILENT", "/RELANCER=1"])
+
+    @staticmethod
+    def _telecharger_windows(url, vers=None):
+        """Second essai avec l'outil de Windows, qui connaît ses certificats et son réseau. None s'il n'existe pas."""
+        import subprocess
+        curl = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe")
+        if os.name != "nt" or not os.path.exists(curl):
+            return None
+        r = subprocess.run([curl, "-fsSL", "--proto", "=http,https", "--connect-timeout", "30", "--max-time", "900", "-A", "PDF-VIP"] + (["-o", vers] if vers else []) + [url],
+                           stdin=subprocess.DEVNULL, capture_output=True, creationflags=0x08000000)
+        if r.returncode:
+            raise OSError(r.stderr.decode("utf-8", "replace").strip() or f"curl {r.returncode}")
+        return r.stdout
 
     def _telecharger(self, url, vers=None):
         """Dans un fil à part, pour garder la fenêtre vivante. Renvoie (0 si réussi, contenu)."""
@@ -89,6 +111,13 @@ class Actions2:
                 res[0] = 0
             except Exception as x:
                 res[1] = str(x).encode()
+                try:
+                    r = self._telecharger_windows(url, vers)
+                    if r is not None:
+                        res[1] = r
+                        res[0] = 0
+                except Exception as y:
+                    res[1] += f" / {y}".encode()
         t = threading.Thread(target=faire, daemon=True)
         t.start()
         b = QEventLoop()

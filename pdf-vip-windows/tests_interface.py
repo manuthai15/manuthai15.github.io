@@ -321,8 +321,11 @@ def parcours(dire):
         import actions2, json, hashlib
         x = b"MZ nouveau"; r = dict(name="PDF VIP pour Windows 9.1", assets=[dict(name="Installer-PDF-VIP.exe", size=1, browser_download_url="u", digest="sha256:" + hashlib.sha256(x).hexdigest())]); vrai = f._telecharger; demandes = []
         f._telecharger = lambda u, c=None: (demandes.append(u), open(c, "wb").write(x[:4]) if c else 0, (0, json.dumps(r).encode()))[2]
-        f.mise_a_jour(); assert "incomplet" in alertes.pop()[0] and len(demandes) == 2; r["name"] = "PDF VIP pour Windows " + A.VERSION; f.mise_a_jour(); assert "déjà la dernière" in alertes.pop()[0]
-        f._telecharger = lambda u, c=None: (1, b""); f.mise_a_jour(); assert "Impossible" in alertes.pop()[0]; f._telecharger = vrai
+        vraie_conf = f.confirmer; questions = []; f.confirmer = lambda a, b, c: (questions.append((a, b)), c == "Mettre à jour")[1]
+        f.mise_a_jour(); assert "incomplet" in questions.pop()[0] and len(demandes) == 2; r["name"] = "PDF VIP pour Windows " + A.VERSION; f.mise_a_jour(); assert "déjà la dernière" in alertes.pop()[0]
+        f._telecharger = lambda u, c=None: (1, b"panne X"); f.mise_a_jour(); q = questions.pop(); assert "vérification" in q[0] and "panne X" in q[1]; f._telecharger = vrai; f.confirmer = vraie_conf
+        if os.name == "nt":
+            c = os.path.join(t, "robots.txt"); f._telecharger_windows("https://github.com/robots.txt", c); assert os.path.getsize(c)
         assert f._telecharger("http://127.0.0.1:9/")[0] == 1
     V2 = ("themes", "maj", "mail", "exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
     for k, fn in list(locals().items()):

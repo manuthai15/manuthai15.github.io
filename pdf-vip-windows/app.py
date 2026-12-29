@@ -24,7 +24,7 @@ from actions2 import Actions2
 from icones import ACCENT, icone, logo
 from vue import Vignettes, Vue, image_page
 
-NOM, VERSION = "PDF VIP", "2.3"
+NOM, VERSION = "PDF VIP", "2.4"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
