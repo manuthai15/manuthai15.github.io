@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QIma
 from PySide6.QtWidgets import *  # noqa
 
 import convertir
+import courriel
 import modeles
 import moteur as m
 import outils
@@ -694,6 +695,37 @@ def fabrique_boites(Boite):
                 return self.f.alerte("Ce nom est trop long.")
             self.accept()
 
+    class BoiteMail(Boite):
+        def __init__(self, f, nom):
+            super().__init__(f, "Envoyer par mail", "Préparer le mail", 500)
+            self.texte(f"Document : {nom}")
+            g = QFormLayout()
+            self.e, self.s = QLineEdit(placeholderText="nom@exemple.fr"), QLineEdit(os.path.splitext(nom)[0])
+            self.msg = QPlainTextEdit("Bonjour,\n\nVous trouverez le document en pièce jointe.\n\nCordialement,")
+            self.msg.setFixedHeight(120)
+            self.par = QComboBox()
+            self.par.addItem("Gmail, dans le navigateur", "gmail")
+            self.par.addItem("Le logiciel de messagerie (Outlook…)", "logiciel")
+            self.par.setCurrentIndex(max(0, self.par.findData(f.reg.value("mail/par", "gmail"))))
+            for t, w in (("À", self.e), ("Objet", self.s), ("Message", self.msg), ("Envoyer avec", self.par)):
+                g.addRow(t, w)
+            self.lay.addLayout(g)
+            self.aide = self.texte("")
+            self.aide.setMinimumHeight(54)
+            self.par.currentIndexChanged.connect(self.expliquer)
+            self.expliquer()
+
+        def expliquer(self, *_):
+            self.aide.setText("Gmail va s'ouvrir avec le message déjà écrit. Clique dans le message et fais Ctrl+V : le PDF se joint tout seul. Vérifie, puis envoie."
+                              if self.par.currentData() == "gmail" else "Le message va s'ouvrir avec le PDF déjà joint. Vérifie, puis envoie.")
+
+        def valider(self):
+            self.a = courriel.adresses(self.e.text())
+            if self.a is None:
+                return self.f.alerte("Cette adresse e-mail n'a pas l'air correcte.")
+            self.f.reg.setValue("mail/par", self.par.currentData())
+            self.accept()
+
     class BoiteEsign(Boite):
         def __init__(self, f):
             super().__init__(f, "Demander une signature", "Préparer l'envoi", 480)
@@ -818,4 +850,4 @@ def fabrique_boites(Boite):
                 self.prendre(self.PERSO, [c.name().upper(), self.sombre.isChecked()])
 
     return dict(BoiteThemes=BoiteThemes, BoiteAction=BoiteAction, BoiteLot=BoiteLot, BoiteBilan=BoiteBilan, BoiteModele=BoiteModele, BoiteComparer=BoiteComparer,
-                BoiteRecus=BoiteRecus, BoiteCertificat=BoiteCertificat, BoiteEsign=BoiteEsign)
+                BoiteRecus=BoiteRecus, BoiteCertificat=BoiteCertificat, BoiteEsign=BoiteEsign, BoiteMail=BoiteMail)

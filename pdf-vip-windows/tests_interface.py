@@ -297,6 +297,26 @@ def parcours(dire):
         b.grab().save(os.path.join(SORTIE, "21-themes-nuit.png")); f.B["BoiteLot"](f).grab().save(os.path.join(SORTIE, "23-lot-nuit.png")); f.aller_accueil(); photo("24-accueil-nuit"); f.aller_accueil(); b2 = A.BoiteProtection(f); b2.lim.setChecked(True); b2.grab().save(os.path.join(SORTIE, "25-protection-nuit.png"))
         b.prendre("Ma couleur", ["#E8D21C", False]); photo("22-theme-perso"); b.close(); b = f.B["BoiteThemes"](f); assert b.perso == ["#E8D21C", False] and b.sombre.isEnabled(); b.sombre.setChecked(True); assert H.C["sombre"]
         assert len(o.d.annul) == n0 and o.d.doc.page_count == 6; f.reg.setValue("theme", "abime{"); f.B["BoiteThemes"](f); b.prendre(H.DEFAUT); b.close()
+    def mail():
+        import courriel, sys as s, urllib.parse as U; from PySide6.QtCore import QTimer as Q
+        B = f.B["BoiteMail"]; vrai, lien = B.exec, f._ouvrir_lien; liens = []; f._ouvrir_lien = lambda u: (liens.append(u), True)[1]; par = ["gmail"]
+        def ex(b):
+            b.par.setCurrentIndex(b.par.findData(par[0])); b.e.setText("pas une adresse"); b.valider(); assert "adresse" in alertes.pop()[0] and not b.result()
+            b.e.setText("a.b@test.fr; c@test.fr"); b.s.setText("Été & co + 1"); b.msg.setPlainText("Bonjour,\nà bientôt & merci"); b.show(); att(); b.grab().save(os.path.join(SORTIE, "26-mail.png")); b.valider(); b.hide(); return b.result()
+        B.exec = ex
+        try:
+            f.docs.setCurrentWidget(o); avant = open(src, "rb").read(); o.agir(m.ajouter_texte, 0, (100, 200), "Pas encore enregistre", pages=[0]); f.envoyer_mail()
+            u = ap.clipboard().mimeData().urls(); assert len(u) == 1 and os.path.basename(u[0].toLocalFile()) == os.path.basename(src), u
+            assert "Pas encore enregistre" in mu.open(u[0].toLocalFile())[0].get_text() and open(src, "rb").read() == avant and o.d.modifie
+            q = U.parse_qs(U.urlsplit(liens[0]).query); assert q["to"] == ["a.b@test.fr,c@test.fr"] and q["su"] == ["Été & co + 1"] and q["body"] == ["Bonjour,\nà bientôt & merci"], q
+            f.historique(-1); par[0] = "logiciel"; P, L = courriel.logiciel_present, courriel.ouvrir_logiciel; vus = []; courriel.logiciel_present = lambda: True
+            courriel.ouvrir_logiciel = lambda *a: (vus.append(a), [0])[1]; f.envoyer_mail(); assert len(liens) == 1 and os.path.exists(vus[0][3])
+            courriel.ouvrir_logiciel = lambda *a: [2]; f.envoyer_mail(); assert liens[1].startswith("mailto:a.b@test.fr,c@test.fr?subject="), liens
+            courriel.logiciel_present, courriel.ouvrir_logiciel = P, L; courriel.logiciel_present()
+            x = courriel.message(["a@b.fr"], "O", "C\nD", vus[0][3]); assert x.a[0].adresse == "SMTP:a@b.fr" and x.f[0].chemin == vus[0][3] and x.corps == "C\r\nD"
+            if s.maxsize > 2 ** 32: import ctypes as C; assert (C.sizeof(courriel.Message), C.sizeof(courriel.Personne), C.sizeof(courriel.Fichier)) == (96, 40, 40)
+            if s.platform == "win32": C.WinDLL("mapi32").MAPISendMailW
+        finally: B.exec = vrai; f._ouvrir_lien = lien; f.menus.setCurrentIndex(0); photo("27-ruban-mail")
     def maj():
         import actions2, json, hashlib
         x = b"MZ nouveau"; r = dict(name="PDF VIP pour Windows 9.1", assets=[dict(name="Installer-PDF-VIP.exe", size=1, browser_download_url="u", digest="sha256:" + hashlib.sha256(x).hexdigest())]); vrai = f._telecharger; demandes = []
@@ -304,7 +324,7 @@ def parcours(dire):
         f.mise_a_jour(); assert "incomplet" in alertes.pop()[0] and len(demandes) == 2; r["name"] = "PDF VIP pour Windows " + A.VERSION; f.mise_a_jour(); assert "déjà la dernière" in alertes.pop()[0]
         f._telecharger = lambda u, c=None: (1, b""); f.mise_a_jour(); assert "Impossible" in alertes.pop()[0]; f._telecharger = vrai
         assert f._telecharger("http://127.0.0.1:9/")[0] == 1
-    V2 = ("themes", "maj", "exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
+    V2 = ("themes", "maj", "mail", "exports", "ocr", "lots", "renommer", "traduire", "modele", "comparer", "recus", "champs", "habiller", "certificat")
     for k, fn in list(locals().items()):
         if callable(fn) and k in V2 + ("modifier", "ajouter", "commenter", "pages", "recadrer", "signature", "enregistrer", "formulaire", "proteger", "ia", "recherche", "zoom", "imprimer", "assembler", "abime"):
             essai(k, fn)

@@ -24,7 +24,7 @@ from actions2 import Actions2
 from icones import ACCENT, icone, logo
 from vue import Vignettes, Vue, image_page
 
-NOM, VERSION = "PDF VIP", "2.2"
+NOM, VERSION = "PDF VIP", "2.3"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
@@ -890,7 +890,7 @@ class Fenetre(QMainWindow, Actions2):
         h.addWidget(l)
         h.addSpacing(6)
         for ic, t, fn, doc in (("accueil", "Accueil", self.aller_accueil, 0), ("ouvrir", "Ouvrir (Ctrl+O)", self.ouvrir, 0),
-                               ("enregistrer", "Enregistrer (Ctrl+S)", self.enregistrer, 1), ("imprimer", "Imprimer (Ctrl+P)", self.imprimer, 1),
+                               ("enregistrer", "Enregistrer (Ctrl+S)", self.enregistrer, 1), ("imprimer", "Imprimer (Ctrl+P)", self.imprimer, 1), ("envoyer", "Envoyer par mail", self.envoyer_mail, 1),
                                ("annuler", "Annuler (Ctrl+Z)", lambda: self.historique(-1), 0), ("retablir", "Rétablir (Ctrl+Y)", lambda: self.historique(1), 0)):
             b = dessiner(QToolButton(toolTip=t), ic, "#FFFFFF")
             b.setIconSize(QSize(20, 20))
@@ -932,7 +932,7 @@ class Fenetre(QMainWindow, Actions2):
                                                    ("Avec le scanner…", self.numeriser), ("Avec le texte copié", self.creer_presse_papiers), ("Page vierge", self.creer_vierge)], 0),
                          ("fusionner", "Fusionner", self.fusionner, 0), S, ("enregistrer", "Enregistrer", self.enregistrer, 1),
                          ("enregistrersous", "Enregistrer\nsous", self.enregistrer_sous, 1), ("compresser", "Compresser", [(n + "…", lambda n=n: self.compresser(n)) for n in m.NIVEAUX], 1),
-                         ("imprimer", "Imprimer", self.imprimer, 1), S, ("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), ("editer", "Modifier", "editer", 1),
+                         ("imprimer", "Imprimer", self.imprimer, 1), ("envoyer", "Envoyer\npar mail", self.envoyer_mail, 1), S, ("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), ("editer", "Modifier", "editer", 1),
                          ("signature", "Signer", self.signer, 1)]),
             ("Modifier", [("main", "Main", "deplacer", 1), ("curseur", "Sélection", "main", 1), ("editer", "Texte et\nimages", "editer", 1), ("texte", "Ajouter\ndu texte", "texte", 1),
                           ("image", "Ajouter\nune image", self.ajouter_image, 1), S, ("entete", "En-tête et\npied de page", A("entete"), 1), ("filigrane", "Filigrane", A("filigrane"), 1),
@@ -950,7 +950,7 @@ class Fenetre(QMainWindow, Actions2):
                            ("livre", "Autres\nformats", [("Livre numérique EPUB…", X("epub")), ("Page web HTML…", X("html")), ("Texte enrichi RTF…", X("rtf")), ("Texte simple…", X("txt")), ("Pour Pages d'Apple (fichier Word)…", X("docx"))], 1), S,
                            ("ocr", "OCR", A("ocr"), 1), S, ("nouveau", "Vers PDF", self.creer_fichiers, 0), ("lot", "Par lot", lambda: self.lot("convertir"), 0)]),
             ("Remplir et signer", [("main", "Main", "deplacer", 1), ("curseur", "Remplir les\nchamps", "main", 1), ("texte", "Texte", "texte", 1), ("coche", "Coche", "coche", 1), ("croix", "Croix", "croix", 1),
-                                   ("date", "Date", "date", 1), S, ("signature", "Signature", self.signer, 1), ("envoyer", "Demander une\nsignature", self.demander_signature, 1), S,
+                                   ("date", "Date", "date", 1), S, ("signature", "Signature", self.signer, 1), ("envoyer", "Envoyer\npar mail", self.envoyer_mail, 1), ("signature", "Demander une\nsignature", self.demander_signature, 1), S,
                                    ("champ", "Champ\nde texte", "f_texte", 1), ("champmulti", "Plusieurs\nlignes", "f_multi", 1), ("champcase", "Case à\ncocher", "f_case", 1), ("champliste", "Liste", "f_liste", 1),
                                    ("signature", "Zone à\nsigner", "f_signature", 1), S, ("aplatir", "Figer le\nformulaire", self.figer, 1)]),
             ("Protéger", [("cadenas", "Mot de\npasse", self.proteger, 1), ("cadenasouvert", "Retirer la\nprotection", self.deproteger, 1), S,

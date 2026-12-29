@@ -10,12 +10,13 @@ import webbrowser
 from datetime import date
 
 import pymupdf as mu
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QMimeData, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtPrintSupport import QPrintDialog, QPrinter
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu
 
 import convertir
+import courriel
 import fenetres as w
 import moteur as m
 import outils
@@ -474,6 +475,56 @@ class Actions2:
         QDesktopServices.openUrl(QUrl("mailto:" + urllib.parse.quote(b.e.text().strip()) + "?subject=" + urllib.parse.quote("Document à signer : " + os.path.splitext(self.o.nom)[0]) + "&body=" + urllib.parse.quote(corps.replace("\n", "\r\n"))))
         self.montrer_fichier(c)
         self.dire("Joins le fichier affiché à ton message, puis envoie.")
+
+    def envoyer_mail(self):
+        o = self.o
+        if not o:
+            return
+        o.vue.valider()
+        nom = o.nom if o.nom.lower().endswith(".pdf") else os.path.splitext(o.nom)[0] + ".pdf"
+        b = self.B["BoiteMail"](self, nom)
+        if not b.exec():
+            return
+        c = os.path.join(tempfile.mkdtemp(prefix="pdfvip-mail-"), re.sub(r'[<>:"/\\|?*]', "-", nom))
+        try:
+            with self.attente():        # une copie, avec les derniers changements : l'original n'est pas touché
+                if o.d.chemin and not o.d.modifie and os.path.exists(o.d.chemin) and o.d.chemin.lower().endswith(".pdf"):
+                    shutil.copyfile(o.d.chemin, c)       # garde les signatures par certificat
+                else:
+                    m.ecrire(c, o.d.octets())
+        except Exception as x:
+            return self.alerte("Impossible de préparer le document pour l'envoi.", str(x))
+        t = (b.a, b.s.text().strip(), b.msg.toPlainText())
+        if b.par.currentData() == "gmail":
+            self._copier_fichier(c)
+            if not self._ouvrir_lien(courriel.lien_gmail(*t)):
+                return self.alerte("Impossible d'ouvrir ton navigateur.")
+            return self.dire("Dans Gmail, clique dans le message et fais Ctrl+V pour joindre le PDF.")
+        if not courriel.logiciel_present():
+            return self._mail_a_la_main(t, c)
+        self.dire("J'ouvre ta messagerie…")
+        self._suivre_mail(courriel.ouvrir_logiciel(*t, c), t, c)
+
+    def _suivre_mail(self, fini, t, c):
+        if not fini:
+            return QTimer.singleShot(300, lambda: self._suivre_mail(fini, t, c))
+        if fini[0] not in (0, courriel.ANNULE):
+            self._mail_a_la_main(t, c)
+
+    def _mail_a_la_main(self, t, c):
+        """La messagerie n'accepte pas la pièce jointe : message prêt, et le PDF à coller."""
+        self._copier_fichier(c)
+        if not self._ouvrir_lien(courriel.lien_mailto(*t)):
+            return self.alerte("Aucun logiciel de messagerie n'est réglé sur cet ordinateur. Choisis plutôt Gmail.")
+        self.dire("Dans le message, fais Ctrl+V pour joindre le PDF.")
+
+    def _copier_fichier(self, c):
+        d = QMimeData()
+        d.setUrls([QUrl.fromLocalFile(c)])
+        QGuiApplication.clipboard().setMimeData(d)
+
+    def _ouvrir_lien(self, u):
+        return QDesktopServices.openUrl(QUrl.fromEncoded(u.encode()))
 
     def montrer_fichier(self, c):
         if sys.platform == "win32":
