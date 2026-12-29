@@ -100,7 +100,8 @@ def t_fusion_division():
 def t_compression():
     d = exemple(1); d.modifier(m.placer_image, 0, (100, 300, 400, 525), image(2400, 1800))
     avant = len(d.octets()); tailles = [len(m.compresser(d, n)) for n in m.NIVEAUX]
-    assert tailles[2] <= tailles[1] <= tailles[0] and max(tailles) <= avant and tailles[2] < avant * .8, (avant, tailles)
+    # à contenu égal, la taille varie de quelques octets (identifiant du PDF)
+    assert tailles[2] <= tailles[1] <= tailles[0] + 32 and max(tailles) <= avant and tailles[2] < avant * .8, (avant, tailles)
     assert "Bonjour" in mu.open(stream=m.compresser(d, list(m.NIVEAUX)[2])).load_page(0).get_text()
     print("   ", avant, tailles)
 
