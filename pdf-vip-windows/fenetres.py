@@ -801,15 +801,28 @@ def fabrique_boites(Boite):
             v.setContentsMargins(20, 18, 20, 16)
             v.setSpacing(12)
             v.addWidget(QLabel("Clique sur un thème pour l'essayer tout de suite. Les pages de tes PDF gardent toujours leurs vraies couleurs.", objectName="aide", wordWrap=True))
-            g = QGridLayout()
+            zone, dedans = QScrollArea(widgetResizable=True, frameShape=QFrame.NoFrame, horizontalScrollBarPolicy=Qt.ScrollBarAlwaysOff), QWidget()
+            zone.setAttribute(Qt.WA_StyledBackground, False)
+            zone.viewport().setAutoFillBackground(False)
+            dedans.setAutoFillBackground(False)
+            g = QGridLayout(dedans)
+            g.setContentsMargins(0, 0, 0, 0)
             g.setSpacing(8)
-            self.cartes = {}
-            for i, (n, x) in enumerate(themes.THEMES.items()):
-                b = Carte(n, themes.calculer(*x))
-                b.clicked.connect(lambda _=0, n=n: self.prendre(n))
-                g.addWidget(b, i // 4, i % 4)
-                self.cartes[n] = b
-            v.addLayout(g)
+            self.cartes, y = {}, 0
+            for famille, dans in themes.FAMILLES:
+                g.addWidget(QLabel(famille, objectName="titre"), y, 0, 1, 4)
+                N = [(n, x) for n, x in themes.THEMES.items() if dans(x)]
+                for i, (n, x) in enumerate(N):
+                    b = Carte(n, themes.calculer(*x))
+                    b.clicked.connect(lambda _=0, n=n: self.prendre(n))
+                    g.addWidget(b, y + 1 + i // 4, i % 4)
+                    self.cartes[n] = b
+                y += 1 + -(-len(N) // 4)
+            zone.setWidget(dedans)
+            zone.setMinimumWidth(4 * 158 + 3 * 8 + 24)
+            zone.setMinimumHeight(min(600, self.screen().availableGeometry().height() - 230))
+            self.zone = zone
+            v.addWidget(zone, 1)
             h = QHBoxLayout()
             b = QPushButton("Choisir ma propre couleur…")
             b.setAutoDefault(False)
@@ -832,6 +845,8 @@ def fabrique_boites(Boite):
             self.sombre.setEnabled(bool(self.perso))
             self.sombre.toggled.connect(lambda on: self.perso and self.prendre(self.PERSO, [self.perso[0], on]))
             self.marquer()
+            if self.nom in self.cartes:
+                QTimer.singleShot(0, self, lambda: self.zone.ensureWidgetVisible(self.cartes[self.nom], 0, 60))
 
         def marquer(self):
             for n, b in self.cartes.items():

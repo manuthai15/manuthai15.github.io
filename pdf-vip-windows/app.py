@@ -26,7 +26,7 @@ from icones import ACCENT, icone, logo
 from impression import imprimer_pages
 from vue import Vignettes, Vue
 
-NOM, VERSION = "PDF VIP", "2.5"
+NOM, VERSION = "PDF VIP", "2.6"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 

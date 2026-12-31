@@ -324,7 +324,8 @@ def parcours(dire):
                 assert H.contraste(c[a], c[b]) >= mini, (a, b, c[a], c[b], H.contraste(c[a], c[b]))
             assert H.contraste("#FFFFFF", c["accent"]) >= 4.5 and H.contraste("#FFFFFF", c["bandeau"]) >= 4.5 and H.contraste("#FFFFFF", c["accent_survol"]) >= 4.4, c
         f.docs.setCurrentWidget(o); f.menus.setCurrentIndex(1); f.resize(1360, 860); n0 = len(o.d.annul); z = v.zoom; b = f.B["BoiteThemes"](f); b.show(); att(); b.grab().save(os.path.join(SORTIE, "21-themes.png"))
-        for i, n in enumerate(H.THEMES): b.cartes[n].click(); att(30); assert b.cartes[n].isChecked() and ap.palette().window().color().name().upper() == H.C["fond"]; i in (1, 2, 8, 9) and photo(f"22-theme{i}")
+        for i, n in enumerate(H.THEMES): b.cartes[n].click(); att(30); assert b.cartes[n].isChecked() and ap.palette().window().color().name().upper() == H.C["fond"]; n in ("Tricolore", "Sépia", "Menthe", "Néon rose", "Gyrophare") and photo(f"22-theme{i}")
+        assert set(b.cartes) == set(H.THEMES) and len(b.cartes) == 40; bas = b.zone.verticalScrollBar(); bas.setValue(bas.maximum() // 2); att(); b.grab().save(os.path.join(SORTIE, "21-themes-milieu.png")); bas.setValue(bas.maximum()); att()
         b.grab().save(os.path.join(SORTIE, "21-themes-nuit.png")); f.B["BoiteLot"](f).grab().save(os.path.join(SORTIE, "23-lot-nuit.png")); f.aller_accueil(); photo("24-accueil-nuit"); f.aller_accueil(); b2 = A.BoiteProtection(f); b2.lim.setChecked(True); b2.grab().save(os.path.join(SORTIE, "25-protection-nuit.png"))
         b.prendre("Ma couleur", ["#E8D21C", False]); photo("22-theme-perso"); b.close(); b = f.B["BoiteThemes"](f); assert b.perso == ["#E8D21C", False] and b.sombre.isEnabled(); b.sombre.setChecked(True); assert H.C["sombre"]
         assert len(o.d.annul) == n0 and o.d.doc.page_count == 6; f.reg.setValue("theme", "abime{"); f.B["BoiteThemes"](f); b.prendre(H.DEFAUT); b.close()
