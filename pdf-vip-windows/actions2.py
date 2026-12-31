@@ -12,7 +12,7 @@ from datetime import date
 import pymupdf as mu
 from PySide6.QtCore import QMimeData, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+from PySide6.QtPrintSupport import QPrintDialog
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu
 
 import convertir
@@ -400,8 +400,22 @@ class Actions2:
 
     def imprimer_lot(self, F, mdps):
         from app import imprimer_pages
-        pr = QPrinter(QPrinter.HighResolution)
-        if not QPrintDialog(pr, self).exec():
+        premier = None
+        for f in F:
+            try:
+                premier = m.Document.ouvrir(f, mdps.get(f)).doc
+                break
+            except Exception:
+                pass
+        if premier is None:
+            return self.alerte("Aucun de ces fichiers ne s'ouvre.")
+        b = self.B["BoiteImpression"](self, premier, 0, len(F))
+        if not b.pr or b.en_pdf:
+            return self.alerte("Aucune imprimante n'est installée sur cet ordinateur.")
+        if not b.exec():
+            return
+        pr = b.pr
+        if b.systeme and not QPrintDialog(pr, self).exec():
             return
         ko = []
         for f in F:
@@ -411,7 +425,7 @@ class Actions2:
                     if d.lecture_seule and not d.doc.permissions & mu.PDF_PERM_PRINT:
                         raise m.Refus("impression interdite par l'auteur")
                     pr.setDocName(os.path.basename(f))
-                    imprimer_pages(d.doc, pr, range(d.doc.page_count))
+                    imprimer_pages(d.doc, pr, b.pages(d.doc.page_count), b.options())
             except Exception as x:
                 ko.append(f"{os.path.basename(f)} : {x or 'protégé par mot de passe'}")
         if ko:

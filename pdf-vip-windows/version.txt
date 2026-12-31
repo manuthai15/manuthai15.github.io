@@ -1,4 +1,4 @@
-VSVersionInfo(ffi=FixedFileInfo(filevers=(2,4,0,0), prodvers=(2,4,0,0)), kids=[
+VSVersionInfo(ffi=FixedFileInfo(filevers=(2,5,0,0), prodvers=(2,5,0,0)), kids=[
  StringFileInfo([StringTable("040C04B0", [StringStruct("FileDescription","PDF VIP"), StringStruct("ProductName","PDF VIP"),
- StringStruct("FileVersion","2.4"), StringStruct("ProductVersion","2.4"), StringStruct("CompanyName","Emmanuel")])]),
+ StringStruct("FileVersion","2.5"), StringStruct("ProductVersion","2.5"), StringStruct("CompanyName","Emmanuel")])]),
  VarFileInfo([VarStruct("Translation",[1036,1200])])])

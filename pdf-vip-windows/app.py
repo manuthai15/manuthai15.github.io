@@ -9,22 +9,24 @@ import webbrowser
 
 import pymupdf as mu
 from PySide6.QtCore import QBuffer, QByteArray, QLibraryInfo, QLocale, QPointF, QRectF, QSettings, QSize, QStandardPaths, Qt, QTimer, QTranslator
-from PySide6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QImage, QKeySequence, QPageLayout, QPageSize, QPainter,
+from PySide6.QtGui import (QColor, QFont, QFontDatabase, QGuiApplication, QImage, QKeySequence, QPainter,
                            QPainterPath, QPalette, QPen, QPixmap, QShortcut)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+from PySide6.QtPrintSupport import QPrintDialog
 from PySide6.QtWidgets import *  # noqa
 
 import moteur as m
 import convertir
 import fenetres
+import impression
 import themes
 import travail
 from actions2 import Actions2
 from icones import ACCENT, icone, logo
-from vue import Vignettes, Vue, image_page
+from impression import imprimer_pages
+from vue import Vignettes, Vue
 
-NOM, VERSION = "PDF VIP", "2.4"
+NOM, VERSION = "PDF VIP", "2.5"
 IMG = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
 PT_MM = 72 / 25.4
 
@@ -831,6 +833,7 @@ class BoiteSignature(Boite):
 
 # ==================================================================== fenêtre
 Actions2.B = fenetres.fabrique_boites(Boite)
+Actions2.B["BoiteImpression"] = impression.fabrique(Boite)
 
 
 class Fenetre(QMainWindow, Actions2):
@@ -1536,22 +1539,25 @@ class Fenetre(QMainWindow, Actions2):
             return
         o.vue.valider()
         doc = o.d.doc
-        pr = QPrinter(QPrinter.HighResolution)
+        b = self.B["BoiteImpression"](self, doc, o.vue.courante)
+        if not b.exec():
+            return
+        pr, vers = b.pr, None
         pr.setDocName(o.nom)
-        dlg = QPrintDialog(pr, self)
-        dlg.setMinMax(1, doc.page_count)
-        dlg.setFromTo(1, doc.page_count)
-        if dlg.exec():
-            a, b = (pr.fromPage(), pr.toPage()) if pr.printRange() == QPrinter.PageRange and pr.fromPage() else (1, doc.page_count)
-            if pr.printRange() == QPrinter.CurrentPage:
-                a = b = o.vue.courante + 1
-            try:
-                with Attente():
-                    imprimer_pages(doc, pr, range(a - 1, min(b, doc.page_count)))
-                self.dire("Envoyé à l'imprimante.")
-            except Exception as x:
-                noter_erreur()
-                self.alerte("L'impression n'a pas marché. Vérifie l'imprimante.", str(x))
+        if b.en_pdf:
+            vers = self.choisir_sortie(os.path.splitext(o.nom)[0] + " - impression.pdf")
+            if not vers:
+                return
+            pr.setOutputFileName(vers)
+        elif b.systeme and not QPrintDialog(pr, self).exec():
+            return
+        try:
+            with Attente():
+                imprimer_pages(doc, pr, b.pages(), b.options())
+            self.dire(f"Enregistré : {os.path.basename(vers)}" if vers else "Envoyé à l'imprimante.")
+        except Exception as x:
+            noter_erreur()
+            self.alerte("Le fichier n'a pas pu être enregistré." if vers else "L'impression n'a pas marché. Vérifie l'imprimante.", str(x))
 
     def creer_vierge(self):
         d = m.Document()
@@ -1791,27 +1797,6 @@ class Fenetre(QMainWindow, Actions2):
 
 def taille(n):
     return f"{n / 1e6:.1f} Mo".replace(".", ",") if n >= 1e6 else f"{max(1, round(n / 1e3))} Ko"
-
-
-def imprimer_pages(doc, pr, pages):
-    p = None
-    for n in pages:
-        page = doc[n]
-        r = page.rect
-        pr.setPageOrientation(QPageLayout.Landscape if r.width > r.height else QPageLayout.Portrait)
-        if p is None:
-            p = QPainter()
-            if not p.begin(pr):
-                raise RuntimeError("imprimante indisponible")
-        else:
-            pr.newPage()
-        zone = pr.pageRect(QPrinter.DevicePixel)
-        k = min(zone.width() / r.width, zone.height() / r.height)
-        im = image_page(page, min(k, 300 / 72))
-        w, h = r.width * k, r.height * k
-        p.drawImage(QRectF((zone.width() - w) / 2, (zone.height() - h) / 2, w, h), im)
-    if p:
-        p.end()
 
 
 def noter_erreur(texte=None):

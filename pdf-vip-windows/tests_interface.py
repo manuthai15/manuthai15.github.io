@@ -200,6 +200,37 @@ def parcours(dire):
         from PySide6.QtPrintSupport import QPrinter
         pr = QPrinter(QPrinter.HighResolution); pr.setOutputFormat(QPrinter.PdfFormat); c = os.path.join(t, "imp.pdf"); pr.setOutputFileName(c)
         A.imprimer_pages(o.d.doc, pr, range(3)); assert mu.open(c).page_count == 3
+        from PySide6.QtCore import QPointF
+        def noir(p):          # cadre du contenu imprimé, en points
+            x = p.get_pixmap(dpi=144, colorspace=mu.csGRAY); o_ = bytes(200 <= v for v in range(256)); T_ = x.samples.translate(o_); L = [T_[k * x.stride:k * x.stride + x.width] for k in range(x.height)]
+            H = [k for k, l in enumerate(L) if 0 in l]; return [v / 2 for v in (min(L[k].index(0) for k in H), H[0], max(L[k].rindex(0) for k in H), H[-1])]
+        carte = mu.open(); q = carte.new_page(width=842, height=595); q.draw_rect((0, 0, 842, 595), color=(0, 0, 0), fill=(.2, .2, .2)); vrai = f.choisir_sortie; cible = [""]; f.choisir_sortie = lambda n: cible[0]
+        def essaie(doc, nom, prep):
+            b = f.B["BoiteImpression"](f, doc, 1 if doc.page_count > 1 else 0); b.imp.setCurrentIndex(b.imp.findData(b.PDF)); b.show(); prep(b); att(); b.grab().save(os.path.join(SORTIE, nom + ".png")); s = os.path.join(t, nom + ".pdf")
+            assert b.en_pdf; b.pr.setOutputFileName(s); b.valider(); assert b.result(); A.imprimer_pages(doc, b.pr, b.pages(), b.options()); return mu.open(s)
+        def met(c, v): c.setCurrentIndex(c.findData(v)); assert c.currentData() == v
+        r = noir(essaie(carte, "28-imp-carte", lambda b: met(b.taille, "carte"))[0]); assert abs(r[2] - r[0] - 216.5) < 4 and abs(r[3] - r[1] - 153) < 4, r    # 54 mm de haut au plus
+        r = noir(essaie(carte, "29-imp-largeur", lambda b: (met(b.taille, "largeur"), b.larg.setValue(10)))[0]); assert abs(r[2] - r[0] - 283.5) < 3, r
+        x = T.exemple(6).doc; r = noir(x[1]); r2 = noir(essaie(x, "30-imp-reelle", lambda b: (met(b.taille, "reelle"), met(b.quoi, "ici")))[0]); assert max(abs(a - b) for a, b in zip(r, r2)) < 2, (r, r2)    # au même endroit, à la même taille
+        s = essaie(x, "31-imp-4", lambda b: (met(b.pf, 4), b.coul.setCurrentIndex(1))); assert s.page_count == 2
+        s = essaie(x, "32-imp-choix", lambda b: (b.plage.setText("2-4, 6"), met(b.quoi, "choix"), b.inv.setChecked(True), b.aller(1))); assert s.page_count == 4
+        def zone(b):
+            b.bz.setChecked(True); att(); c, _ = b.ap.cadre(b.doc[0].rect.width, b.doc[0].rect.height); P = [QPointF(c.x() + c.width() * k, c.y() + c.height() * l).toPoint() for k, l in ((.1, .1), (.5, .3), (.9, .25))]
+            QTest.mousePress(b.ap, Qt.LeftButton, Qt.NoModifier, P[0]); QTest.mouseMove(b.ap, P[1]); QTest.mouseRelease(b.ap, Qt.LeftButton, Qt.NoModifier, P[2]); assert b.zone and abs(b.zone[2] - .9) < .02, b.zone; met(b.taille, "carte")
+        r = noir(essaie(x, "33-imp-zone", zone)[0]); assert abs(r[2] - r[0] - 242.6) < 5 or r[2] - r[0] < 243, r
+        b = f.B["BoiteImpression"](f, x); b.plage.setText("9-12"); met(b.quoi, "choix"); assert not b.ok.isEnabled() and "sort du document" in b.avis.text()
+        if b.imp.findData("Microsoft Print to PDF") >= 0:      # vrai pilote Windows
+            b = f.B["BoiteImpression"](f, carte); b.imp.setCurrentIndex(b.imp.findData("Microsoft Print to PDF")); met(b.taille, "carte"); b.show(); att(); b.grab().save(os.path.join(SORTIE, "34-imp-windows.png")); s = os.path.join(t, "natif.prn")
+            b.pr.setOutputFileName(s); b.valider(); A.imprimer_pages(carte, b.pr, b.pages(), b.options())
+            for _ in range(60):
+                att(500)
+                if os.path.exists(s) and b"%%EOF" in open(s, "rb").read()[-64:]: break
+            r = noir(mu.open(stream=open(s, "rb").read(), filetype="pdf")[0]); dire("pilote Windows", r); assert abs(r[2] - r[0] - 216.5) < 4 and abs(r[3] - r[1] - 153) < 4 and abs((r[0] + r[2]) / 2 - 297.6) < 12, r
+        B = f.B["BoiteImpression"]; ex = B.exec; cible[0] = os.path.join(t, "sortie.pdf")
+        def faux(b): b.imp.setCurrentIndex(b.imp.findData(b.PDF)); b.valider(); return b.result()
+        B.exec = faux
+        try: f.imprimer(); assert mu.open(cible[0]).page_count == o.d.doc.page_count
+        finally: B.exec = ex; f.choisir_sortie = vrai
     def assembler():
         f._assembler([src, src], "F.pdf"); assert f.o.d.doc.page_count == 12; f.o.d.modifie = False; f.fermer(f.o)
         b = A.BoiteDivision(f, 6); b.n.setValue(4); b.valider(); assert [len(g) for g in b.groupes] == [4, 2]
